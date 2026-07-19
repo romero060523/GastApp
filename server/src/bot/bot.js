@@ -1,6 +1,7 @@
 import { Bot } from 'grammy';
 import { config } from '../config.js';
 import { registrarComandos } from './comandos.js';
+import { registrarHandlerFoto } from './foto.js';
 import { registrarHandlerTexto } from './texto.js';
 import { registrarCallbacks } from './callbacks.js';
 
@@ -15,8 +16,8 @@ bot.use((ctx, next) => {
 
 registrarComandos(bot);
 registrarCallbacks(bot);
+registrarHandlerFoto(bot);
 registrarHandlerTexto(bot);
-// Fase 4: handler de fotos/documentos imagen
 
 bot.catch((err) => {
   console.error('Error no manejado del bot:', err.error ?? err);

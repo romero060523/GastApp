@@ -1,7 +1,7 @@
 // Botones inline: cambio de categoría de un gasto.
 import { actualizarCategoriaGasto, obtenerGasto } from '../db/queries/gastos.js';
 import { listarCategorias } from '../db/queries/categorias.js';
-import { msjGastoEfectivo } from './mensajes.js';
+import { msjGasto } from './mensajes.js';
 import { tecladoCategorias } from './texto.js';
 
 export function registrarCallbacks(bot) {
@@ -18,7 +18,7 @@ export function registrarCallbacks(bot) {
 
       const gasto = await obtenerGasto(gastoId);
       const categorias = await listarCategorias();
-      await ctx.editMessageText(msjGastoEfectivo(gasto), {
+      await ctx.editMessageText(msjGasto(gasto), {
         reply_markup: tecladoCategorias(gastoId, categorias, categoriaId),
       });
       await ctx.answerCallbackQuery({ text: 'Categoría actualizada ✅' });

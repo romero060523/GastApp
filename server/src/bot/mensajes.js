@@ -55,6 +55,50 @@ export function msjGastoEfectivo(gasto) {
   return lineas.join('\n');
 }
 
+const NOMBRE_MEDIO = { yape: 'Yape', plin: 'Plin', bcp: 'BCP', efectivo: 'Efectivo' };
+
+export function msjGastoComprobante(gasto) {
+  const lineas = [];
+  if (gasto.confianza === 'baja') {
+    lineas.push('🔍 No leí el comprobante con total claridad: revisa los datos.', '');
+  }
+  lineas.push(
+    '✅ Gasto registrado',
+    '',
+    `📱 ${formatoMonto(gasto.monto, gasto.moneda)} · ${NOMBRE_MEDIO[gasto.medio] ?? gasto.medio}`,
+  );
+  if (gasto.destinatario) lineas.push(`👤 ${gasto.destinatario}`);
+  lineas.push(`🗓 ${formatoFecha(gasto.fecha_operacion)}`);
+  if (gasto.nro_operacion) lineas.push(`🔢 Op. ${gasto.nro_operacion}`);
+  lineas.push(`🏷 ${gasto.categoria_emoji ?? '📦'} ${gasto.categoria_nombre ?? 'Otros'}`, '', FIRMA);
+  return lineas.join('\n');
+}
+
+// Render según el origen del gasto (los callbacks de categoría editan ambos tipos).
+export function msjGasto(gasto) {
+  return gasto.medio === 'efectivo' ? msjGastoEfectivo(gasto) : msjGastoComprobante(gasto);
+}
+
+export function msjDuplicado(gasto) {
+  if (!gasto) return '⚠️ Este comprobante ya fue registrado antes. No se registró nuevamente.';
+  return [
+    `⚠️ Este comprobante ya fue registrado el ${formatoFecha(gasto.creado_en)}.`,
+    `Operación ${gasto.nro_operacion}. No se registró nuevamente.`,
+  ].join('\n');
+}
+
+export function msjNoValido() {
+  return '❌ Solo acepto capturas de Yape, Plin o BCP, o un texto tipo `15 menú` para efectivo.';
+}
+
+export function msjIngreso() {
+  return '📥 Esto parece dinero que *recibiste*, no un gasto. No lo registré.';
+}
+
+export function msjErrorExtraccion() {
+  return '🔧 No pude leer el comprobante, intenta con una captura más nítida.';
+}
+
 export function msjErrorGenerico() {
   return '🔧 Algo salió mal, intenta de nuevo en un momento.';
 }

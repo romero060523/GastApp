@@ -10,6 +10,36 @@ export async function insertarGastoEfectivo({ monto, nota, categoriaId }) {
   return rows[0];
 }
 
+export async function insertarGastoComprobante({
+  monto,
+  moneda,
+  medio,
+  destinatario,
+  nroOperacion,
+  fechaOperacion,
+  categoriaId,
+  telegramFileId,
+  confianza,
+}) {
+  const { rows } = await pool.query(
+    `INSERT INTO gastos
+       (monto, moneda, medio, destinatario, nro_operacion, fecha_operacion,
+        categoria_id, telegram_file_id, confianza)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     RETURNING *`,
+    [monto, moneda, medio, destinatario, nroOperacion, fechaOperacion, categoriaId, telegramFileId, confianza],
+  );
+  return rows[0];
+}
+
+export async function buscarGastoPorOperacion(medio, nroOperacion) {
+  const { rows } = await pool.query(
+    'SELECT * FROM gastos WHERE medio = $1 AND nro_operacion = $2',
+    [medio, nroOperacion],
+  );
+  return rows[0] ?? null;
+}
+
 export async function obtenerGasto(id) {
   const { rows } = await pool.query(
     `SELECT g.*, c.nombre AS categoria_nombre, c.emoji AS categoria_emoji
