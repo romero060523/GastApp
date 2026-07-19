@@ -15,10 +15,12 @@ Reglas:
 - medio: exactamente "yape", "plin" o "bcp" (en minúsculas), según la app que
   EMITIÓ el comprobante. Decide SOLO por la marca del emisor: encabezado
   "¡Yapeaste!" o logo Yape → "yape"; logo Plin → "plin" (aunque la app sea
-  Interbank, BBVA o Scotiabank); logo BCP → "bcp". IGNORA el campo
-  "Destino"/"Entidad de destino": no indica el medio. Si el emisor es otro
-  banco sin esas marcas (ej. cuenta de origen BBVA, "Envío a contactos"),
-  medio=null aunque el destino sea Yape o Plin.
+  Interbank, BBVA o Scotiabank); logo BCP o pantalla de la banca móvil BCP
+  (ej. "Detalle de Movimiento", incluso si la operación es "Yapear a
+  celular") → "bcp". IGNORA el campo "Destino"/"Entidad de destino": no
+  indica el medio. Si el emisor es otro banco sin esas marcas (ej. cuenta de
+  origen BBVA, "Envío a contactos"), medio=null aunque el destino sea Yape o
+  Plin.
 - monto: número con punto decimal, sin símbolo. "S/" = PEN, "$" o "US$" = USD.
 - fecha: ISO 8601 con zona -05:00 (America/Lima). Si no es legible: null.
 - nro_operacion: solo dígitos/caracteres del código, como string, sin espacios.
