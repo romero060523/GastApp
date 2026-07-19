@@ -10,11 +10,13 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "migrate": "node src/db/migrate.js"
+    "migrate": "node src/db/migrate.js",
+    "set-webhook": "node scripts/set-webhook.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
+    "grammy": "^1.45.1",
     "pg": "^8.13.1"
   }
 }

@@ -1,5 +1,7 @@
 import express from 'express';
+import { webhookCallback } from 'grammy';
 import { config } from './config.js';
+import { bot } from './bot/bot.js';
 
 const app = express();
 app.use(express.json());
@@ -8,9 +10,26 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-// Fase 2: webhook del bot en POST /webhook/:secret
+// Webhook de Telegram solo en producción: crear el webhookCallback marca el
+// bot como "modo webhook" en grammY y bloquea bot.start() (polling de dev).
+if (config.esProduccion) {
+  const manejarWebhook = webhookCallback(bot, 'express');
+  app.post('/webhook/:secret', (req, res, next) => {
+    if (req.params.secret !== config.webhookSecret) return res.sendStatus(404);
+    return manejarWebhook(req, res, next);
+  });
+}
+
 // Fase 6: API REST bajo /api
 
-app.listen(config.puerto, () => {
+app.listen(config.puerto, async () => {
   console.log(`GastApp server escuchando en http://localhost:${config.puerto}`);
+
+  if (!config.esProduccion) {
+    // Solo en dev: long polling (borra el webhook si estaba registrado).
+    // En producción Telegram entrega al webhook (Render duerme; polling no sirve).
+    await bot.init();
+    console.log(`Bot @${bot.botInfo.username} en modo polling (dev)`);
+    bot.start();
+  }
 });
