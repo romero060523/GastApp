@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.local
+dist/
+
+# Capturas reales de prueba (contienen datos personales)
+server/test/comprobantes/
+
+.DS_Store
+Thumbs.db
