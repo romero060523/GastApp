@@ -11,9 +11,11 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "migrate": "node src/db/migrate.js",
-    "set-webhook": "node scripts/set-webhook.js"
+    "set-webhook": "node scripts/set-webhook.js",
+    "test-extractor": "node scripts/test-extractor.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.112.3",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
     "grammy": "^1.45.1",
