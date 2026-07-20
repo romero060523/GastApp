@@ -1,7 +1,9 @@
 import express from 'express';
+import cors from 'cors';
 import { webhookCallback } from 'grammy';
 import { config } from './config.js';
 import { bot } from './bot/bot.js';
+import { apiRouter } from './api/router.js';
 
 const app = express();
 app.use(express.json());
@@ -9,6 +11,9 @@ app.use(express.json());
 app.get('/health', (_req, res) => {
   res.json({ ok: true });
 });
+
+// API REST del dashboard: CORS restringido a WEB_ORIGIN.
+app.use('/api', cors({ origin: config.webOrigin }), apiRouter);
 
 // Webhook de Telegram solo en producción: crear el webhookCallback marca el
 // bot como "modo webhook" en grammY y bloquea bot.start() (polling de dev).
@@ -19,8 +24,6 @@ if (config.esProduccion) {
     return manejarWebhook(req, res, next);
   });
 }
-
-// Fase 6: API REST bajo /api
 
 app.listen(config.puerto, async () => {
   console.log(`GastApp server escuchando en http://localhost:${config.puerto}`);

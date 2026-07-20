@@ -50,6 +50,64 @@ export async function obtenerGasto(id) {
   return rows[0] ?? null;
 }
 
+// Listado paginado para el dashboard. Filtros opcionales; orden por fecha desc.
+export async function listarGastos({ desde, hasta, categoria, medio, q, page = 1, limit = 25 }) {
+  const condiciones = [];
+  const params = [];
+  // Agrega una condición con N placeholders ($1, $2...) para los valores dados.
+  const agregar = (plantilla, ...valores) => {
+    const inicio = params.length;
+    params.push(...valores);
+    condiciones.push(plantilla.replace(/\$(\d)/g, (_, n) => `$${inicio + Number(n)}`));
+  };
+
+  if (desde) agregar('g.fecha_operacion >= $1', desde);
+  if (hasta) agregar('g.fecha_operacion <= $1', hasta);
+  if (categoria) agregar('g.categoria_id = $1', categoria);
+  if (medio) agregar('g.medio = $1', medio);
+  if (q) agregar('(g.destinatario ILIKE $1 OR g.nota ILIKE $1)', `%${q}%`);
+
+  const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
+
+  const totalRes = await pool.query(`SELECT COUNT(*) AS total FROM gastos g ${where}`, params);
+  const total = Number(totalRes.rows[0].total);
+
+  const offset = (page - 1) * limit;
+  const { rows } = await pool.query(
+    `SELECT g.*, c.nombre AS categoria_nombre, c.emoji AS categoria_emoji
+     FROM gastos g LEFT JOIN categorias c ON c.id = g.categoria_id
+     ${where}
+     ORDER BY g.fecha_operacion DESC
+     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, limit, offset],
+  );
+
+  return { items: rows, total, page };
+}
+
+// PATCH: solo campos editables presentes en `campos`. Devuelve el gasto o null.
+const CAMPOS_EDITABLES = ['monto', 'fecha_operacion', 'categoria_id', 'nota', 'destinatario'];
+
+export async function actualizarGasto(id, campos) {
+  const sets = [];
+  const params = [];
+  for (const campo of CAMPOS_EDITABLES) {
+    if (campo in campos) {
+      params.push(campos[campo]);
+      sets.push(`${campo} = $${params.length}`);
+    }
+  }
+  if (sets.length === 0) return obtenerGasto(id);
+
+  params.push(id);
+  const res = await pool.query(
+    `UPDATE gastos SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING id`,
+    params,
+  );
+  if (!res.rows[0]) return null;
+  return obtenerGasto(id);
+}
+
 export async function actualizarCategoriaGasto(gastoId, categoriaId) {
   const { rows } = await pool.query(
     'UPDATE gastos SET categoria_id = $2 WHERE id = $1 RETURNING id',
