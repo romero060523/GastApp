@@ -103,4 +103,70 @@ export function msjErrorGenerico() {
   return '🔧 Algo salió mal, intenta de nuevo en un momento.';
 }
 
+const MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+];
+const NOMBRE_MEDIO_ORDEN = [
+  ['yape', 'Yape'], ['plin', 'Plin'], ['bcp', 'BCP'], ['efectivo', 'Efectivo'],
+];
+
+export function msjResumen(resumen) {
+  const nombreMes = MESES[resumen.mes - 1];
+  const tituloMes = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
+  const lineas = [
+    `📊 ${tituloMes} ${resumen.anio}`,
+    `Total: ${formatoMonto(resumen.total)} · ${resumen.cantidad} gasto${resumen.cantidad === 1 ? '' : 's'}`,
+  ];
+
+  if (resumen.cantidad === 0) {
+    lineas.push('', 'Sin gastos registrados este mes.', '', FIRMA);
+    return lineas.join('\n');
+  }
+
+  lineas.push('');
+  for (const cat of resumen.porCategoria) {
+    lineas.push(`${cat.emoji} ${cat.nombre} — ${formatoMonto(cat.total)}`);
+  }
+
+  const desglose = NOMBRE_MEDIO_ORDEN
+    .filter(([clave]) => resumen.porMedio[clave] != null)
+    .map(([clave, nombre]) => `${nombre} ${formatoMonto(resumen.porMedio[clave])}`)
+    .join(' · ');
+
+  lineas.push('─────────────');
+  if (desglose) lineas.push(desglose);
+  lineas.push(FIRMA);
+
+  return lineas.join('\n');
+}
+
+export function msjBorrarVacio() {
+  return 'No hay gastos registrados todavía.';
+}
+
+export function msjBorrarConfirmar(gasto) {
+  const detalle = gasto.medio === 'efectivo'
+    ? `${formatoMonto(gasto.monto, gasto.moneda)} · Efectivo · ${gasto.nota}`
+    : `${formatoMonto(gasto.monto, gasto.moneda)} · ${NOMBRE_MEDIO[gasto.medio] ?? gasto.medio}`;
+  return [
+    '🗑 ¿Borrar este gasto?',
+    '',
+    detalle,
+    `🗓 ${formatoFecha(gasto.fecha_operacion)}`,
+  ].join('\n');
+}
+
+export function msjBorrarOk() {
+  return '🗑 Gasto borrado.';
+}
+
+export function msjBorrarCancelado() {
+  return 'Cancelado, no se borró nada.';
+}
+
+export function msjBorrarNoExiste() {
+  return 'Este gasto ya no existe.';
+}
+
 export { FIRMA };

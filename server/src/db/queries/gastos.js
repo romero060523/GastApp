@@ -57,3 +57,17 @@ export async function actualizarCategoriaGasto(gastoId, categoriaId) {
   );
   return rows[0] ?? null;
 }
+
+export async function obtenerUltimoGasto() {
+  const { rows } = await pool.query(
+    `SELECT g.*, c.nombre AS categoria_nombre, c.emoji AS categoria_emoji
+     FROM gastos g LEFT JOIN categorias c ON c.id = g.categoria_id
+     ORDER BY g.creado_en DESC LIMIT 1`,
+  );
+  return rows[0] ?? null;
+}
+
+export async function eliminarGasto(id) {
+  const { rows } = await pool.query('DELETE FROM gastos WHERE id = $1 RETURNING id', [id]);
+  return rows[0] ?? null;
+}

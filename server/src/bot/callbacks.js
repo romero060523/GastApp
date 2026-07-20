@@ -1,7 +1,7 @@
-// Botones inline: cambio de categoría de un gasto.
-import { actualizarCategoriaGasto, obtenerGasto } from '../db/queries/gastos.js';
+// Botones inline: cambio de categoría de un gasto y confirmación de /borrar.
+import { actualizarCategoriaGasto, obtenerGasto, eliminarGasto } from '../db/queries/gastos.js';
 import { listarCategorias } from '../db/queries/categorias.js';
-import { msjGasto } from './mensajes.js';
+import { msjGasto, msjBorrarOk, msjBorrarCancelado, msjBorrarNoExiste } from './mensajes.js';
 import { tecladoCategorias } from './texto.js';
 
 export function registrarCallbacks(bot) {
@@ -31,5 +31,27 @@ export function registrarCallbacks(bot) {
       console.error('Error en callback de categoría:', err);
       await ctx.answerCallbackQuery({ text: 'Error, intenta de nuevo' });
     }
+  });
+
+  bot.callbackQuery(/^del:si:(\d+)$/, async (ctx) => {
+    const gastoId = Number(ctx.match[1]);
+    try {
+      const borrado = await eliminarGasto(gastoId);
+      if (!borrado) {
+        await ctx.editMessageText(msjBorrarNoExiste());
+        await ctx.answerCallbackQuery();
+        return;
+      }
+      await ctx.editMessageText(msjBorrarOk());
+      await ctx.answerCallbackQuery({ text: 'Gasto borrado 🗑' });
+    } catch (err) {
+      console.error('Error en callback de borrado:', err);
+      await ctx.answerCallbackQuery({ text: 'Error, intenta de nuevo' });
+    }
+  });
+
+  bot.callbackQuery('del:no', async (ctx) => {
+    await ctx.editMessageText(msjBorrarCancelado());
+    await ctx.answerCallbackQuery();
   });
 }
