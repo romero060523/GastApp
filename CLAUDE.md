@@ -52,9 +52,11 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
   por `(medio, nro_operacion)` (SELECT previo + captura del error 23505 de
   UNIQUE por carrera) → INSERT → confirmación con inline keyboard de categorías
   (`callback_data = "cat:<gastoId>:<catId>"`). `texto.js` registra efectivo
-  ("15 menú") con categoría por keywords. Todos los textos del bot viven en
-  `mensajes.js`; `msjGasto()` despacha el formato según `medio === 'efectivo'`
-  porque los callbacks de categoría re-renderizan ambos tipos.
+  ("15 menú") con categoría por keywords. `comandos.js` tiene `/resumen` (mes
+  actual en Lima, agregado en SQL) y `/borrar` (último gasto con confirmación
+  `del:si/del:no`). Todos los textos del bot viven en `mensajes.js`; `msjGasto()`
+  despacha el formato según `medio === 'efectivo'` porque los callbacks de
+  categoría re-renderizan ambos tipos.
 - **`extractor/`** — `extraerComprobante(imagenBase64, mimeType, categorias)`
   con provider intercambiable (`EXTRACTOR_PROVIDER=gemini|anthropic`).
   `validar()` en `index.js` es la red de seguridad: fuerza enums, monto > 0,
@@ -67,7 +69,16 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
   destino" (aparece también en comprobantes legítimos de Yape). Banco no
   soportado (ej. BBVA) → `medio: null`. Si tocas el prompt, re-valida con
   `test-extractor`.
-- **`api/`** — REST para el dashboard (fase 6, aún no existe).
+- **`api/`** — REST para el dashboard bajo `/api` (montado en `index.js` con
+  CORS restringido a `WEB_ORIGIN`). `router.js` deja `auth/login` público (con
+  rate limit) y protege todo lo demás con `requiereAuth` (Bearer JWT). `auth.js`
+  compara contra `DASHBOARD_PASSWORD` en tiempo constante y firma un JWT (24 h).
+  Rutas en `rutas/`: `gastos` (listado con filtros + paginación, PATCH de campos
+  editables, DELETE), `categorias` (CRUD; DELETE bloquea si tiene gastos),
+  `resumen` (`?mes=YYYY-MM`, todo agregado en SQL) e `imagen` (proxy `getFile` +
+  stream, sin exponer el token). **Todo handler async va envuelto en `ah()`**
+  (`asyncHandler.js`): Express 4 no reenvía el rechazo de un async al middleware
+  de error y la request quedaría colgada.
 
 `db/` usa `pg` con SQL plano parametrizado (`$1`) — **sin ORM** y sin
 interpolar strings. `monto NUMERIC` llega de pg como string: `Number()` solo
@@ -88,9 +99,9 @@ para mostrar; agregaciones en SQL. Zona horaria de referencia: America/Lima
 ## Estado y flujo de trabajo
 
 Fases completadas: 1 (scaffolding), 2 (bot mínimo + efectivo), 3 (extractor),
-4 (flujo de foto). Pendientes: 5 (`/resumen`, `/borrar` — anclas en
-`comandos.js` y patrón `del:si/del:no` en callbacks), 6 (API REST + JWT),
-7 (dashboard Vue 3 + Vite + Pinia + Tailwind v4 en `web/`), 8 (deploy).
+4 (flujo de foto), 5 (`/resumen`, `/borrar`), 6 (API REST + JWT). Pendientes:
+7 (dashboard Vue 3 + Vite + Pinia + Tailwind v4 en `web/`, consume `/api`),
+8 (deploy: Render + Vercel + set-webhook).
 
 Un commit por fase. **Los commits los hace Andy**: nunca ejecutar
 `git commit`; solo redactar el mensaje sugerido (en español, sin tildes).
