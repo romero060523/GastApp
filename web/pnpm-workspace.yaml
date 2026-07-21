@@ -1,0 +1,6 @@
+# Aprueba los build scripts nativos (pnpm 11 usa este mapa; los binarios de
+# esbuild y @tailwindcss/oxide, y el shim de vue-demi, son necesarios para Vite).
+allowBuilds:
+  esbuild: true
+  vue-demi: true
+  '@tailwindcss/oxide': true
