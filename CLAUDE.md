@@ -7,14 +7,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 GastApp: gestor de gastos personales de **un solo usuario**. Se envían capturas de
 comprobantes de pago peruanos (Yape, Plin, BCP) a un bot de Telegram; un LLM con
 visión extrae los datos y los registra en PostgreSQL (Neon); un dashboard Vue 3
-(pendiente) mostrará resúmenes. Infraestructura 100% en tiers gratuitos
+en `web/` muestra resúmenes y permite editar. Infraestructura 100% en tiers gratuitos
 (Render + Neon + Vercel). Idioma del producto y del código (comentarios,
 identificadores, mensajes): **español**.
 
 ## Comandos
 
 Package manager: **pnpm** (nunca npm; Render usa `pnpm install --frozen-lockfile`).
-Todo se corre desde `server/`:
+Los comandos del server se corren desde `server/`:
 
 - `pnpm run dev` — server con `--watch`. En dev el bot entra en long polling
   (borra el webhook); en producción (`NODE_ENV=production`) solo webhook.
@@ -40,6 +40,23 @@ Lima; el "retry in Ns" del 429 es engañoso, la cuota es diaria). Para iterar
 sin quemarla: `$env:GEMINI_MODEL='gemini-3.1-flash-lite'` (cuota diaria
 separada, validado sobre todo el set de capturas). `gemini-2.5-flash` ya no
 está disponible para cuentas nuevas (404).
+
+### Dashboard web (`web/`)
+
+Los comandos del front se corren desde `web/`:
+
+- `pnpm install` — la primera vez. pnpm 11 exige aprobar los build scripts
+  nativos (`esbuild`, `@tailwindcss/oxide`, `vue-demi`) en el mapa `allowBuilds:`
+  de `web/pnpm-workspace.yaml`; sin eso `pnpm build`/`dev` fallan con
+  `ERR_PNPM_IGNORED_BUILDS`.
+- `pnpm run dev` — Vite en http://localhost:5173. Proxea `/api` a
+  `http://localhost:3000`, así que hay que tener el server corriendo en paralelo.
+- `pnpm run build` — build de producción a `web/dist/`. **Es LA validación** del
+  front: no hay linter ni tests; se verifica que compile + prueba visual en el
+  navegador. `pnpm run preview` sirve ese `dist/`.
+
+En producción se usa `VITE_API_URL` (ver `web/.env.example`) apuntando al server
+en Render, incluyendo el `/api`.
 
 ## Arquitectura
 
@@ -85,6 +102,41 @@ interpolar strings. `monto NUMERIC` llega de pg como string: `Number()` solo
 para mostrar; agregaciones en SQL. Zona horaria de referencia: America/Lima
 (sin DST, offset fijo -05:00).
 
+## Dashboard web (`web/`)
+
+SPA Vue 3 (Composition API, `<script setup>`) + Vite + Pinia + vue-router +
+Tailwind v4. Consume la API bajo `/api`. Todo en español. En `src/`:
+
+- **`lib/`** — `api.js`: wrapper de `fetch` (no axios) con base URL
+  (`VITE_API_URL` o `/api`), Bearer, 401 → logout, y la forma `{ error }` del
+  server normalizada en un `ApiError` (`raw()` devuelve la Response cruda para el
+  blob del proxy de imagen). `formato.js`: moneda `S/`, fechas en Lima, ida/vuelta
+  con `datetime-local`. `paleta.js`: paleta categórica validada (accesibilidad
+  CVD) del donut + acentos de marca de los medios.
+- **`stores/`** — `auth` (token JWT en localStorage + guard de ruta), `tema`
+  (claro/oscuro por clase `.dark`, persistido), `categorias` (cache + CRUD,
+  compartido por el filtro de Gastos y la vista Categorías).
+- **`assets/css/estilos.css`** — tokens del design system (hecho en **Stitch**,
+  MCP) portados a Tailwind v4 con `@theme`; los colores semánticos usan `var()`
+  para responder al tema (paletas claro/oscuro en `:root` y `.dark`).
+- **`views/`** — `Login` (password → JWT), `Resumen` (KPIs + gráficos + medios),
+  `Gastos` (tabla desktop / cards móvil, filtros con debounce, paginación,
+  modales editar/imagen/borrar), `Categorias` (CRUD). `AppLayout` envuelve las
+  vistas protegidas (sidebar desktop / bottom-nav móvil).
+- **`components/`** — `ui/` reutilizables (`Modal`, `Paginacion`), los de cada
+  vista (`resumen/`, `gastos/`, `categorias/`) y compartidos (`BadgeMedio`,
+  `EmojiCategoria`).
+
+Los **gráficos son SVG a mano** (sin librería): donut categórico con leyenda de
+etiquetas directas, y barras de una serie que llenan su card vía `ResizeObserver`
+(dibuja en píxeles reales para no distorsionar). Responsividad delicada: la card
+del donut usa **container queries** (`@container`) para decidir donut arriba vs.
+al lado según su propio ancho, no el del viewport.
+
+La API **no permite crear gastos** desde el dashboard (entran solo por el bot),
+por eso Gastos no tiene botón "Nuevo gasto"; y `GET /categorias` no trae conteo,
+por eso Categorías no muestra "N gastos" y se apoya en el 409 del server al borrar.
+
 ## Decisiones ya tomadas (no re-discutir)
 
 - Bot por **webhook** en producción, nunca polling (Render free duerme;
@@ -95,13 +147,15 @@ para mostrar; agregaciones en SQL. Zona horaria de referencia: America/Lima
 - No introducir ORM ni librerías grandes no acordadas.
 - `config.js` valida el env al arrancar y sale con mensaje claro si falta algo
   (ver `server/.env.example`).
+- Front sin librerías pesadas: `fetch` (no axios) y gráficos en **SVG a mano**
+  (no Chart.js). Tailwind **v4** (config CSS-first con `@theme`, no v3 ni CDN).
 
 ## Estado y flujo de trabajo
 
 Fases completadas: 1 (scaffolding), 2 (bot mínimo + efectivo), 3 (extractor),
-4 (flujo de foto), 5 (`/resumen`, `/borrar`), 6 (API REST + JWT). Pendientes:
-7 (dashboard Vue 3 + Vite + Pinia + Tailwind v4 en `web/`, consume `/api`),
-8 (deploy: Render + Vercel + set-webhook).
+4 (flujo de foto), 5 (`/resumen`, `/borrar`), 6 (API REST + JWT), 7 (dashboard
+Vue 3 en `web/`: Login, Resumen, Gastos y Categorías, consume `/api`).
+Pendiente: 8 (deploy: Render + Vercel + set-webhook).
 
 Un commit por fase. **Los commits los hace Andy**: nunca ejecutar
 `git commit`; solo redactar el mensaje sugerido (en español, sin tildes).

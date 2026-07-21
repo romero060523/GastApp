@@ -17,14 +17,18 @@ Uso personal (un solo usuario), infraestructura en tiers gratuitos
   duplicados (mismo medio + nº de operación).
 - 💵 **Efectivo por texto**: `15 menú` → S/ 15.00 con nota "menú" y categoría
   por keywords.
-- Pendiente: `/resumen` y `/borrar` (fase 5), API REST (fase 6), dashboard
-  (fase 7), deploy (fase 8).
+- 📊 **Comandos del bot**: `/resumen` (mes actual, agregado en SQL) y `/borrar`
+  (último gasto, con confirmación).
+- 🖥️ **Dashboard web** (`web/`): login por contraseña (JWT), resumen con
+  gráficos, y edición de gastos y categorías sobre una API REST.
+- Pendiente: deploy (fase 8: Render + Vercel + set-webhook).
 
 ## Estructura
 
 - `server/` — Node.js ≥ 20 (Express + grammY): bot de Telegram, extractor LLM
   y API REST. Webhook en producción, long polling en dev.
-- `web/` — Dashboard Vue 3 + Vite + Tailwind (Fase 7, aún no existe).
+- `web/` — Dashboard Vue 3 + Vite + Pinia + Tailwind v4. Consume la API bajo
+  `/api`; en dev proxea a `localhost:3000`.
 
 ## Setup local (server)
 
@@ -37,6 +41,15 @@ pnpm run dev           # levanta en http://localhost:3000 (GET /health)
 ```
 
 Package manager: **pnpm**.
+
+## Dashboard web (local)
+
+```sh
+cd web
+pnpm install           # la primera vez aprueba los build scripts si lo pide
+cp .env.example .env   # en dev puede quedar vacío (usa el proxy a :3000)
+pnpm run dev           # http://localhost:5173 (requiere el server en :3000)
+```
 
 ## Probar el extractor
 
