@@ -18,7 +18,15 @@ app.use('/api', cors({ origin: config.webOrigin }), apiRouter);
 // Webhook de Telegram solo en producción: crear el webhookCallback marca el
 // bot como "modo webhook" en grammY y bloquea bot.start() (polling de dev).
 if (config.esProduccion) {
-  const manejarWebhook = webhookCallback(bot, 'express');
+  // onTimeout 'return': si el handler tarda (Render free lento + latencia del
+  // LLM), respondemos 200 a Telegram y seguimos procesando en background, en vez
+  // de lanzar y tumbar el proceso (unhandledRejection -> crash-loop, porque
+  // Telegram reenvia el update no confirmado). timeoutMilliseconds sube de 10s
+  // default a 60s para dar margen a Gemini.
+  const manejarWebhook = webhookCallback(bot, 'express', {
+    onTimeout: 'return',
+    timeoutMilliseconds: 60_000,
+  });
   app.post('/webhook/:secret', (req, res, next) => {
     if (req.params.secret !== config.webhookSecret) return res.sendStatus(404);
     return manejarWebhook(req, res, next);
