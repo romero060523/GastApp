@@ -123,6 +123,8 @@ tocan el resumen ni el presupuesto. El **saldo** (`monto − Σ abonos`), el
 **estado** (pendiente/pagada) y **vencida** se derivan en SQL/JS, no se guardan
 (`queries/deudas.js`). Las fechas son `DATE` (a nivel de día, default Lima) y se
 devuelven como `'YYYY-MM-DD'` con `to_char` para no arrastrar zona horaria.
+Cada abono guarda un `medio` opcional (mismo enum que `gastos.medio`), y el
+listado admite búsqueda por contraparte (`?q=`).
 
 ## Dashboard web (`web/`)
 
@@ -186,7 +188,9 @@ Vue 3 en `web/`: Login, Resumen, Gastos y Categorías, consume `/api`),
 `/api/presupuesto`, tarjeta de presupuesto en el dashboard),
 9 (deploy: Render + Vercel + set-webhook),
 10 (deudas y préstamos: tablas `deudas`/`abonos`, `/api/deudas`, vista Deudas
-en el dashboard; ledger aparte, solo dashboard).
+en el dashboard; ledger aparte, solo dashboard; incluye método de pago por
+abono, búsqueda por contraparte y el detalle con avatar/chips/timeline según
+los mockups de Stitch "Detalle Deuda").
 
 Un commit por fase. **Los commits los hace Andy**: nunca ejecutar
 `git commit`; solo redactar el mensaje sugerido (en español, sin tildes).

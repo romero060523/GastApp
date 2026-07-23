@@ -5,9 +5,11 @@ import { monto, montoConSimbolo, fechaSolo } from '../lib/formato.js';
 import Modal from '../components/ui/Modal.vue';
 import ModalDeuda from '../components/deudas/ModalDeuda.vue';
 import ModalDetalleDeuda from '../components/deudas/ModalDetalleDeuda.vue';
+import Avatar from '../components/deudas/Avatar.vue';
 
 const tipoActivo = ref('por_cobrar');
 const estado = ref('pendiente'); // 'pendiente' | '' (todas)
+const q = ref('');
 const items = ref([]);
 const totales = ref({ por_cobrar: { saldo: 0, pendientes: 0 }, por_pagar: { saldo: 0, pendientes: 0 } });
 const cargando = ref(true);
@@ -34,6 +36,7 @@ async function recargar() {
   try {
     const params = new URLSearchParams({ tipo: tipoActivo.value });
     if (estado.value) params.set('estado', estado.value);
+    if (q.value.trim()) params.set('q', q.value.trim());
     const r = await api.get(`/deudas?${params.toString()}`);
     items.value = r.items;
     totales.value = r.totales;
@@ -46,6 +49,12 @@ async function recargar() {
 }
 
 watch([tipoActivo, estado], recargar);
+// El buscador va con debounce para no pegarle a la API en cada tecla.
+let debounce;
+watch(q, () => {
+  clearTimeout(debounce);
+  debounce = setTimeout(recargar, 300);
+});
 onMounted(recargar);
 
 // --- Modales ---
@@ -119,8 +128,8 @@ async function confirmarBorrado() {
       </b>
     </p>
 
-    <!-- Controles: filtro estado + nueva -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- Controles: filtro estado + buscador + nueva -->
+    <div class="flex flex-wrap items-center gap-3">
       <div class="inline-flex rounded-lg border border-outline-variant/60 bg-surface-lowest p-0.5">
         <button
           v-for="opt in [{ v: 'pendiente', t: 'Pendientes' }, { v: '', t: 'Todas' }]"
@@ -132,6 +141,15 @@ async function confirmarBorrado() {
         >
           {{ opt.t }}
         </button>
+      </div>
+      <div class="relative min-w-[180px] flex-1">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant">search</span>
+        <input
+          v-model="q"
+          type="search"
+          placeholder="Buscar contraparte…"
+          class="w-full rounded-lg border border-outline-variant bg-surface-lowest py-2 pl-10 pr-3 text-body-sm outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-primary"
+        />
       </div>
       <button
         class="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary/90"
@@ -187,8 +205,13 @@ async function confirmarBorrado() {
           <tbody>
             <tr v-for="d in items" :key="d.id" class="border-b border-outline-variant/20 last:border-0 hover:bg-surface-low/60">
               <td class="px-5 py-3">
-                <p class="font-medium">{{ d.contraparte }}</p>
-                <p v-if="d.descripcion" class="text-body-sm text-on-surface-variant">{{ d.descripcion }}</p>
+                <div class="flex items-center gap-3">
+                  <Avatar :nombre="d.contraparte" size="sm" />
+                  <div>
+                    <p class="font-medium">{{ d.contraparte }}</p>
+                    <p v-if="d.descripcion" class="text-body-sm text-on-surface-variant">{{ d.descripcion }}</p>
+                  </div>
+                </div>
               </td>
               <td class="px-5 py-3">
                 <p class="font-semibold tabular-nums">{{ montoConSimbolo(d.saldo) }}</p>
@@ -234,9 +257,12 @@ async function confirmarBorrado() {
           :style="{ borderLeftColor: COLOR_TIPO[d.tipo] }"
         >
           <div class="flex items-start justify-between gap-3">
-            <div>
-              <p class="font-medium">{{ d.contraparte }}</p>
-              <p v-if="d.descripcion" class="text-body-sm text-on-surface-variant">{{ d.descripcion }}</p>
+            <div class="flex items-center gap-3">
+              <Avatar :nombre="d.contraparte" size="sm" />
+              <div>
+                <p class="font-medium">{{ d.contraparte }}</p>
+                <p v-if="d.descripcion" class="text-body-sm text-on-surface-variant">{{ d.descripcion }}</p>
+              </div>
             </div>
             <span class="whitespace-nowrap font-semibold tabular-nums">{{ montoConSimbolo(d.saldo) }}</span>
           </div>

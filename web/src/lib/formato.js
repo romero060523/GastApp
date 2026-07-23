@@ -43,6 +43,23 @@ export function fechaSolo(ymd) {
   return fmtFechaCorta.format(new Date(y, m - 1, d));
 }
 
+// Días entre hoy (Lima) y una fecha 'YYYY-MM-DD' (>0 futuro, <0 pasado, 0 hoy).
+export function diasHasta(ymd) {
+  if (!ymd) return null;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const [hy, hm, hd] = hoyLima().split('-').map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(hy, hm - 1, hd)) / 86400000);
+}
+
+// Texto relativo del vencimiento: "Vence en 3 días", "Vence hoy", "Vencida hace 2 días".
+export function venceTexto(ymd) {
+  const d = diasHasta(ymd);
+  if (d == null) return '';
+  if (d < 0) return `Vencida hace ${Math.abs(d)} día${Math.abs(d) === 1 ? '' : 's'}`;
+  if (d === 0) return 'Vence hoy';
+  return `Vence en ${d} día${d === 1 ? '' : 's'}`;
+}
+
 // "YYYY-MM-DD" de hoy en hora Lima (para <input type="date">).
 export function hoyLima() {
   const partes = new Intl.DateTimeFormat('en-CA', {

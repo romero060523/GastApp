@@ -38,13 +38,18 @@ function mapDeuda(r) {
 
 // Listado con filtros opcionales (tipo, estado). Pendientes primero, luego por
 // vencimiento más próximo. El estado se filtra en JS por ser derivado.
-export async function listarDeudas({ tipo, estado } = {}) {
+export async function listarDeudas({ tipo, estado, q } = {}) {
   const params = [];
-  let where = '';
+  const cond = [];
   if (tipo) {
     params.push(tipo);
-    where = `WHERE d.tipo = $${params.length}`;
+    cond.push(`d.tipo = $${params.length}`);
   }
+  if (q) {
+    params.push(`%${q}%`);
+    cond.push(`d.contraparte ILIKE $${params.length}`);
+  }
+  const where = cond.length ? `WHERE ${cond.join(' AND ')}` : '';
   const { rows } = await pool.query(
     `${SELECT_DEUDA}
      ${where}
@@ -86,11 +91,17 @@ export async function obtenerDeuda(id) {
   if (!rows[0]) return null;
   const deuda = mapDeuda(rows[0]);
   const { rows: abonos } = await pool.query(
-    `SELECT id, monto, to_char(fecha, 'YYYY-MM-DD') AS fecha, nota
+    `SELECT id, monto, to_char(fecha, 'YYYY-MM-DD') AS fecha, nota, medio
      FROM abonos WHERE deuda_id = $1 ORDER BY fecha DESC, id DESC`,
     [id],
   );
-  deuda.abonos = abonos.map((a) => ({ id: a.id, monto: Number(a.monto), fecha: a.fecha, nota: a.nota }));
+  deuda.abonos = abonos.map((a) => ({
+    id: a.id,
+    monto: Number(a.monto),
+    fecha: a.fecha,
+    nota: a.nota,
+    medio: a.medio,
+  }));
   return deuda;
 }
 
@@ -142,11 +153,11 @@ export async function saldoDeuda(id) {
   return rows[0] ? Number(rows[0].saldo) : null;
 }
 
-export async function agregarAbono(deudaId, { monto, fecha, nota }) {
+export async function agregarAbono(deudaId, { monto, fecha, nota, medio }) {
   await pool.query(
-    `INSERT INTO abonos (deuda_id, monto, fecha, nota)
-     VALUES ($1, $2, COALESCE($3::date, (now() AT TIME ZONE 'America/Lima')::date), $4)`,
-    [deudaId, monto, fecha ?? null, nota ?? null],
+    `INSERT INTO abonos (deuda_id, monto, fecha, nota, medio)
+     VALUES ($1, $2, COALESCE($3::date, (now() AT TIME ZONE 'America/Lima')::date), $4, $5)`,
+    [deudaId, monto, fecha ?? null, nota ?? null, medio ?? null],
   );
   return obtenerDeuda(deudaId);
 }

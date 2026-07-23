@@ -16,6 +16,7 @@ export const rutasDeudas = Router();
 
 const TIPOS = ['por_cobrar', 'por_pagar'];
 const ESTADOS = ['pendiente', 'pagada'];
+const MEDIOS = ['yape', 'plin', 'bcp', 'efectivo'];
 
 function texto(v) {
   const s = String(v ?? '').trim();
@@ -26,11 +27,12 @@ function fechaValida(v) {
   return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null;
 }
 
-// GET /api/deudas?tipo=&estado=  →  { items, totales }
+// GET /api/deudas?tipo=&estado=&q=  →  { items, totales }
 rutasDeudas.get('/', ah(async (req, res) => {
   const tipo = TIPOS.includes(req.query.tipo) ? req.query.tipo : undefined;
   const estado = ESTADOS.includes(req.query.estado) ? req.query.estado : undefined;
-  const [items, totales] = await Promise.all([listarDeudas({ tipo, estado }), totalesDeudas()]);
+  const q = req.query.q ? String(req.query.q) : undefined;
+  const [items, totales] = await Promise.all([listarDeudas({ tipo, estado, q }), totalesDeudas()]);
   res.json({ items, totales });
 }));
 
@@ -146,8 +148,9 @@ rutasDeudas.post('/:id/abonos', ah(async (req, res) => {
     fecha = fechaValida(b.fecha);
     if (!fecha) return res.status(400).json({ error: 'fecha inválida (YYYY-MM-DD).' });
   }
+  const medio = MEDIOS.includes(b.medio) ? b.medio : null;
 
-  const deuda = await agregarAbono(id, { monto, fecha, nota: texto(b.nota) });
+  const deuda = await agregarAbono(id, { monto, fecha, nota: texto(b.nota), medio });
   res.status(201).json(deuda);
 }));
 
