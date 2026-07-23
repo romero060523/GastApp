@@ -23,10 +23,12 @@ Uso personal (un solo usuario), infraestructura en tiers gratuitos
 - 🎯 **Presupuesto mensual**: defines un monto por mes (desde el bot o el
   dashboard) y ves cuánto llevas gastado y cuánto te queda. El monto se "pega"
   a los meses siguientes hasta que lo cambies.
+- 🤝 **Deudas y préstamos**: registra lo que te deben y lo que debes, con pagos
+  parciales (abonos) y saldo automático. Es un libro aparte: no afecta tus
+  gastos ni tu presupuesto. Se gestiona desde el dashboard.
 - 🖥️ **Dashboard web** (`web/`): login por contraseña (JWT), resumen con
-  gráficos y tarjeta de presupuesto, y edición de gastos y categorías sobre una
-  API REST.
-- Pendiente: deploy (fase 9: Render + Vercel + set-webhook).
+  gráficos y tarjeta de presupuesto, gestión de deudas, y edición de gastos y
+  categorías sobre una API REST.
 
 ## Estructura
 

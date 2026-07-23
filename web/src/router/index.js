@@ -14,6 +14,7 @@ const rutas = [
     children: [
       { path: '', name: 'resumen', component: () => import('../views/Resumen.vue') },
       { path: 'gastos', name: 'gastos', component: () => import('../views/Gastos.vue') },
+      { path: 'deudas', name: 'deudas', component: () => import('../views/Deudas.vue') },
       { path: 'categorias', name: 'categorias', component: () => import('../views/Categorias.vue') },
     ],
   },

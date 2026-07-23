@@ -36,6 +36,25 @@ export function fechaCorta(iso) {
   return iso ? fmtFechaCorta.format(new Date(iso)) : '';
 }
 
+// "2026-08-15" (fecha pura) → "15 ago 2026" sin desfase de zona horaria.
+export function fechaSolo(ymd) {
+  if (!ymd) return '';
+  const [y, m, d] = ymd.split('-').map(Number);
+  return fmtFechaCorta.format(new Date(y, m - 1, d));
+}
+
+// "YYYY-MM-DD" de hoy en hora Lima (para <input type="date">).
+export function hoyLima() {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: LIMA,
+  }).formatToParts(new Date());
+  const o = Object.fromEntries(partes.map((p) => [p.type, p.value]));
+  return `${o.year}-${o.month}-${o.day}`;
+}
+
 export function fechaHora(iso) {
   return iso ? fmtFechaHora.format(new Date(iso)) : '';
 }
