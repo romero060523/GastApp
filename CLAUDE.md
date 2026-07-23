@@ -95,7 +95,9 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
   Rutas en `rutas/`: `gastos` (listado con filtros + paginación, PATCH de campos
   editables, DELETE), `categorias` (CRUD; DELETE bloquea si tiene gastos),
   `resumen` (`?mes=YYYY-MM`, todo agregado en SQL; devuelve también `presupuesto`),
-  `presupuesto` (GET detalle del mes, PUT upsert del override, DELETE) e `imagen`
+  `presupuesto` (GET detalle del mes, PUT upsert del override, DELETE),
+  `deudas` (CRUD de deudas + subrecurso `/:id/abonos` para pagos parciales;
+  saldo/estado derivados, valida que el abono no exceda el saldo) e `imagen`
   (proxy `getFile` + stream, sin exponer el token). **Todo handler async va
   envuelto en `ah()`**
   (`asyncHandler.js`): Express 4 no reenvía el rechazo de un async al middleware
@@ -113,6 +115,16 @@ LIMIT 1`), así el presupuesto "se pega" a los meses siguientes sin re-ingresarl
 y un cambio en un mes futuro solo aplica de ahí en adelante. Lo leen tanto el bot
 (`/presupuesto`, `/resumen`) como la API (`/api/presupuesto`, `resumen`), por eso
 quedan sincronizados. `queries/presupuestos.js` centraliza esa lógica.
+
+Las tablas `deudas` (`tipo` por_cobrar/por_pagar, `contraparte`, `monto`,
+`fecha_vencimiento` opcional) y `abonos` (pagos parciales, `ON DELETE CASCADE`)
+son un **ledger aparte de gastos**: prestar/pagar no es un gasto, así que no
+tocan el resumen ni el presupuesto. El **saldo** (`monto − Σ abonos`), el
+**estado** (pendiente/pagada) y **vencida** se derivan en SQL/JS, no se guardan
+(`queries/deudas.js`). Las fechas son `DATE` (a nivel de día, default Lima) y se
+devuelven como `'YYYY-MM-DD'` con `to_char` para no arrastrar zona horaria.
+Cada abono guarda un `medio` opcional (mismo enum que `gastos.medio`), y el
+listado admite búsqueda por contraparte (`?q=`).
 
 ## Dashboard web (`web/`)
 
@@ -134,11 +146,13 @@ Tailwind v4. Consume la API bajo `/api`. Todo en español. En `src/`:
 - **`views/`** — `Login` (password → JWT), `Resumen` (KPIs + gráficos + medios +
   tarjeta de **presupuesto** con barra de progreso y modal fijar/editar/quitar),
   `Gastos` (tabla desktop / cards móvil, filtros con debounce, paginación,
-  modales editar/imagen/borrar), `Categorias` (CRUD). `AppLayout` envuelve las
-  vistas protegidas (sidebar desktop / bottom-nav móvil).
+  modales editar/imagen/borrar), `Deudas` (tarjetas te-deben/debes que además
+  eligen la dirección, lista con saldo + barra de abonos, modales
+  crear-editar/detalle-con-abonos/borrar), `Categorias` (CRUD). `AppLayout`
+  envuelve las vistas protegidas (sidebar desktop / bottom-nav móvil).
 - **`components/`** — `ui/` reutilizables (`Modal`, `Paginacion`), los de cada
-  vista (`resumen/`, `gastos/`, `categorias/`) y compartidos (`BadgeMedio`,
-  `EmojiCategoria`).
+  vista (`resumen/`, `gastos/`, `deudas/`, `categorias/`) y compartidos
+  (`BadgeMedio`, `EmojiCategoria`).
 
 Los **gráficos son SVG a mano** (sin librería): donut categórico con leyenda de
 etiquetas directas, y barras de una serie que llenan su card vía `ResizeObserver`
@@ -149,6 +163,8 @@ al lado según su propio ancho, no el del viewport.
 La API **no permite crear gastos** desde el dashboard (entran solo por el bot),
 por eso Gastos no tiene botón "Nuevo gasto"; y `GET /categorias` no trae conteo,
 por eso Categorías no muestra "N gastos" y se apoya en el 409 del server al borrar.
+**Excepción consciente**: las **deudas** sí se crean/editan desde el dashboard
+(no nacen de un comprobante que escanear), es el único módulo con alta manual.
 
 ## Decisiones ya tomadas (no re-discutir)
 
@@ -169,8 +185,12 @@ Fases completadas: 1 (scaffolding), 2 (bot mínimo + efectivo), 3 (extractor),
 4 (flujo de foto), 5 (`/resumen`, `/borrar`), 6 (API REST + JWT), 7 (dashboard
 Vue 3 en `web/`: Login, Resumen, Gastos y Categorías, consume `/api`),
 8 (presupuesto mensual: tabla `presupuestos`, `/presupuesto` en el bot,
-`/api/presupuesto`, tarjeta de presupuesto en el dashboard).
-Pendiente: 9 (deploy: Render + Vercel + set-webhook).
+`/api/presupuesto`, tarjeta de presupuesto en el dashboard),
+9 (deploy: Render + Vercel + set-webhook),
+10 (deudas y préstamos: tablas `deudas`/`abonos`, `/api/deudas`, vista Deudas
+en el dashboard; ledger aparte, solo dashboard; incluye método de pago por
+abono, búsqueda por contraparte y el detalle con avatar/chips/timeline según
+los mockups de Stitch "Detalle Deuda").
 
 Un commit por fase. **Los commits los hace Andy**: nunca ejecutar
 `git commit`; solo redactar el mensaje sugerido (en español, sin tildes).

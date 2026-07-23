@@ -12,10 +12,11 @@ const tema = useTemaStore();
 const NAV = [
   { name: 'resumen', etiqueta: 'Resumen', icono: 'dashboard' },
   { name: 'gastos', etiqueta: 'Gastos', icono: 'receipt_long' },
+  { name: 'deudas', etiqueta: 'Deudas', icono: 'swap_horiz' },
   { name: 'categorias', etiqueta: 'Categorías', icono: 'category' },
 ];
 
-const TITULOS = { resumen: 'Dashboard', gastos: 'Gastos', categorias: 'Categorías' };
+const TITULOS = { resumen: 'Dashboard', gastos: 'Gastos', deudas: 'Deudas', categorias: 'Categorías' };
 const titulo = computed(() => TITULOS[route.name] || 'GastApp');
 
 function salir() {
