@@ -17,11 +17,16 @@ Uso personal (un solo usuario), infraestructura en tiers gratuitos
   duplicados (mismo medio + nº de operación).
 - 💵 **Efectivo por texto**: `15 menú` → S/ 15.00 con nota "menú" y categoría
   por keywords.
-- 📊 **Comandos del bot**: `/resumen` (mes actual, agregado en SQL) y `/borrar`
-  (último gasto, con confirmación).
+- 📊 **Comandos del bot**: `/resumen` (mes actual, agregado en SQL), `/borrar`
+  (último gasto, con confirmación) y `/presupuesto` (fija o consulta el monto
+  destinado al mes).
+- 🎯 **Presupuesto mensual**: defines un monto por mes (desde el bot o el
+  dashboard) y ves cuánto llevas gastado y cuánto te queda. El monto se "pega"
+  a los meses siguientes hasta que lo cambies.
 - 🖥️ **Dashboard web** (`web/`): login por contraseña (JWT), resumen con
-  gráficos, y edición de gastos y categorías sobre una API REST.
-- Pendiente: deploy (fase 8: Render + Vercel + set-webhook).
+  gráficos y tarjeta de presupuesto, y edición de gastos y categorías sobre una
+  API REST.
+- Pendiente: deploy (fase 9: Render + Vercel + set-webhook).
 
 ## Estructura
 

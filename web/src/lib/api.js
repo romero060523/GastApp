@@ -49,6 +49,7 @@ async function pedir(ruta, { method = 'GET', body, headers = {}, raw = false } =
 export const api = {
   get: (ruta, opts) => pedir(ruta, { ...opts, method: 'GET' }),
   post: (ruta, body, opts) => pedir(ruta, { ...opts, method: 'POST', body }),
+  put: (ruta, body, opts) => pedir(ruta, { ...opts, method: 'PUT', body }),
   patch: (ruta, body, opts) => pedir(ruta, { ...opts, method: 'PATCH', body }),
   delete: (ruta, opts) => pedir(ruta, { ...opts, method: 'DELETE' }),
   // Devuelve la Response cruda (para blobs: proxy de imagen).

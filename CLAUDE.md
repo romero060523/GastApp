@@ -70,8 +70,10 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
   UNIQUE por carrera) → INSERT → confirmación con inline keyboard de categorías
   (`callback_data = "cat:<gastoId>:<catId>"`). `texto.js` registra efectivo
   ("15 menú") con categoría por keywords. `comandos.js` tiene `/resumen` (mes
-  actual en Lima, agregado en SQL) y `/borrar` (último gasto con confirmación
-  `del:si/del:no`). Todos los textos del bot viven en `mensajes.js`; `msjGasto()`
+  actual en Lima, agregado en SQL; incluye la línea de presupuesto), `/borrar`
+  (último gasto con confirmación `del:si/del:no`) y `/presupuesto` (`/presupuesto
+  1500` fija el mes actual, sin argumento muestra el vigente y cuánto queda).
+  Todos los textos del bot viven en `mensajes.js`; `msjGasto()`
   despacha el formato según `medio === 'efectivo'` porque los callbacks de
   categoría re-renderizan ambos tipos.
 - **`extractor/`** — `extraerComprobante(imagenBase64, mimeType, categorias)`
@@ -92,8 +94,10 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
   compara contra `DASHBOARD_PASSWORD` en tiempo constante y firma un JWT (24 h).
   Rutas en `rutas/`: `gastos` (listado con filtros + paginación, PATCH de campos
   editables, DELETE), `categorias` (CRUD; DELETE bloquea si tiene gastos),
-  `resumen` (`?mes=YYYY-MM`, todo agregado en SQL) e `imagen` (proxy `getFile` +
-  stream, sin exponer el token). **Todo handler async va envuelto en `ah()`**
+  `resumen` (`?mes=YYYY-MM`, todo agregado en SQL; devuelve también `presupuesto`),
+  `presupuesto` (GET detalle del mes, PUT upsert del override, DELETE) e `imagen`
+  (proxy `getFile` + stream, sin exponer el token). **Todo handler async va
+  envuelto en `ah()`**
   (`asyncHandler.js`): Express 4 no reenvía el rechazo de un async al middleware
   de error y la request quedaría colgada.
 
@@ -101,6 +105,14 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
 interpolar strings. `monto NUMERIC` llega de pg como string: `Number()` solo
 para mostrar; agregaciones en SQL. Zona horaria de referencia: America/Lima
 (sin DST, offset fijo -05:00).
+
+La tabla `presupuestos` (`mes TEXT 'YYYY-MM'` PK, `monto`) guarda el presupuesto
+mensual con **un override por mes**. El monto **efectivo** de un mes es el del
+override más reciente *en o antes* de ese mes (`WHERE mes <= $1 ORDER BY mes DESC
+LIMIT 1`), así el presupuesto "se pega" a los meses siguientes sin re-ingresarlo,
+y un cambio en un mes futuro solo aplica de ahí en adelante. Lo leen tanto el bot
+(`/presupuesto`, `/resumen`) como la API (`/api/presupuesto`, `resumen`), por eso
+quedan sincronizados. `queries/presupuestos.js` centraliza esa lógica.
 
 ## Dashboard web (`web/`)
 
@@ -119,7 +131,8 @@ Tailwind v4. Consume la API bajo `/api`. Todo en español. En `src/`:
 - **`assets/css/estilos.css`** — tokens del design system (hecho en **Stitch**,
   MCP) portados a Tailwind v4 con `@theme`; los colores semánticos usan `var()`
   para responder al tema (paletas claro/oscuro en `:root` y `.dark`).
-- **`views/`** — `Login` (password → JWT), `Resumen` (KPIs + gráficos + medios),
+- **`views/`** — `Login` (password → JWT), `Resumen` (KPIs + gráficos + medios +
+  tarjeta de **presupuesto** con barra de progreso y modal fijar/editar/quitar),
   `Gastos` (tabla desktop / cards móvil, filtros con debounce, paginación,
   modales editar/imagen/borrar), `Categorias` (CRUD). `AppLayout` envuelve las
   vistas protegidas (sidebar desktop / bottom-nav móvil).
@@ -154,8 +167,10 @@ por eso Categorías no muestra "N gastos" y se apoya en el 409 del server al bor
 
 Fases completadas: 1 (scaffolding), 2 (bot mínimo + efectivo), 3 (extractor),
 4 (flujo de foto), 5 (`/resumen`, `/borrar`), 6 (API REST + JWT), 7 (dashboard
-Vue 3 en `web/`: Login, Resumen, Gastos y Categorías, consume `/api`).
-Pendiente: 8 (deploy: Render + Vercel + set-webhook).
+Vue 3 en `web/`: Login, Resumen, Gastos y Categorías, consume `/api`),
+8 (presupuesto mensual: tabla `presupuestos`, `/presupuesto` en el bot,
+`/api/presupuesto`, tarjeta de presupuesto en el dashboard).
+Pendiente: 9 (deploy: Render + Vercel + set-webhook).
 
 Un commit por fase. **Los commits los hace Andy**: nunca ejecutar
 `git commit`; solo redactar el mensaje sugerido (en español, sin tildes).

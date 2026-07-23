@@ -1,6 +1,7 @@
 // Agregaciones para /resumen. El mes se calcula en hora Lima (offset fijo
 // -05:00, sin DST): Lima 00:00 del día 1 equivale a las 05:00 UTC.
 import { pool } from '../pool.js';
+import { obtenerPresupuesto } from './presupuestos.js';
 
 // Límites [inicio, fin) del mes en UTC. anio/mes con mes 1-indexado.
 function limitesDeMes(anio, mes) {
@@ -26,8 +27,9 @@ function limitesDesdeParam(mesStr) {
 
 export async function obtenerResumenMes(ahora = new Date()) {
   const { inicio, fin, anio, mes } = limitesMesLima(ahora);
+  const mesStr = `${anio}-${String(mes).padStart(2, '0')}`;
 
-  const [totalRes, categoriaRes, medioRes] = await Promise.all([
+  const [totalRes, categoriaRes, medioRes, presupuesto] = await Promise.all([
     pool.query(
       `SELECT COALESCE(SUM(monto), 0) AS total, COUNT(*) AS cantidad
        FROM gastos WHERE fecha_operacion >= $1 AND fecha_operacion < $2`,
@@ -48,11 +50,13 @@ export async function obtenerResumenMes(ahora = new Date()) {
        GROUP BY medio`,
       [inicio, fin],
     ),
+    obtenerPresupuesto(mesStr),
   ]);
 
   return {
     anio,
     mes,
+    presupuesto,
     total: Number(totalRes.rows[0].total),
     cantidad: Number(totalRes.rows[0].cantidad),
     porCategoria: categoriaRes.rows.map((r) => ({ nombre: r.nombre, emoji: r.emoji, total: Number(r.total) })),
@@ -64,8 +68,9 @@ export async function obtenerResumenMes(ahora = new Date()) {
 // incluye por_dia para el gráfico de barras del mes.
 export async function obtenerResumenApi(mesStr) {
   const { inicio, fin, anio, mes } = limitesDesdeParam(mesStr);
+  const mesClave = `${anio}-${String(mes).padStart(2, '0')}`;
 
-  const [totalRes, categoriaRes, medioRes, diaRes] = await Promise.all([
+  const [totalRes, categoriaRes, medioRes, diaRes, presupuesto] = await Promise.all([
     pool.query(
       `SELECT COALESCE(SUM(monto), 0) AS total, COUNT(*) AS cantidad
        FROM gastos WHERE fecha_operacion >= $1 AND fecha_operacion < $2`,
@@ -93,10 +98,12 @@ export async function obtenerResumenApi(mesStr) {
        GROUP BY dia ORDER BY dia`,
       [inicio, fin],
     ),
+    obtenerPresupuesto(mesClave),
   ]);
 
   return {
-    mes: `${anio}-${String(mes).padStart(2, '0')}`,
+    mes: mesClave,
+    presupuesto,
     total: Number(totalRes.rows[0].total),
     cantidad: Number(totalRes.rows[0].cantidad),
     por_categoria: categoriaRes.rows.map((r) => ({
