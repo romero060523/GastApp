@@ -53,6 +53,13 @@ export function fechaInput(iso) {
   return `${o.year}-${o.month}-${o.day}`;
 }
 
+// "2026-07" → "julio 2026" (para títulos). Cadena vacía si el mes es inválido.
+export function nombreMes(mesStr) {
+  const [y, m] = (mesStr || '').split('-').map(Number);
+  if (!y || !m) return '';
+  return new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+}
+
 // "2026-07" en hora Lima (para el filtro de mes del resumen).
 export function mesActualLima() {
   const partes = new Intl.DateTimeFormat('en-CA', {

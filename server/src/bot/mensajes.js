@@ -28,6 +28,7 @@ export function msjAyuda() {
     '',
     'Comandos:',
     '/resumen — total del mes por categoría',
+    '/presupuesto — fija o consulta tu monto del mes',
     '/borrar — elimina el último gasto',
     '',
     FIRMA,
@@ -111,12 +112,24 @@ const NOMBRE_MEDIO_ORDEN = [
   ['yape', 'Yape'], ['plin', 'Plin'], ['bcp', 'BCP'], ['efectivo', 'Efectivo'],
 ];
 
+// Línea de presupuesto para /resumen: meta, cuánto queda (o excedido) y % usado.
+function lineaPresupuesto(presupuesto, total) {
+  if (presupuesto == null) return '🎯 Sin presupuesto. Fíjalo con /presupuesto 1500';
+  const restante = presupuesto - total;
+  const pct = Math.round((total / presupuesto) * 100);
+  const estado = restante >= 0
+    ? `Te queda ${formatoMonto(restante)}`
+    : `Te pasaste ${formatoMonto(-restante)}`;
+  return `🎯 Presupuesto ${formatoMonto(presupuesto)} · ${estado} (${pct}%)`;
+}
+
 export function msjResumen(resumen) {
   const nombreMes = MESES[resumen.mes - 1];
   const tituloMes = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1);
   const lineas = [
     `📊 ${tituloMes} ${resumen.anio}`,
     `Total: ${formatoMonto(resumen.total)} · ${resumen.cantidad} gasto${resumen.cantidad === 1 ? '' : 's'}`,
+    lineaPresupuesto(resumen.presupuesto, resumen.total),
   ];
 
   if (resumen.cantidad === 0) {
@@ -139,6 +152,32 @@ export function msjResumen(resumen) {
   lineas.push(FIRMA);
 
   return lineas.join('\n');
+}
+
+export function msjPresupuestoActual(presupuesto, total) {
+  if (presupuesto == null) {
+    return ['🎯 No tienes un presupuesto para este mes.', 'Fíjalo con: `/presupuesto 1500`'].join('\n');
+  }
+  const restante = presupuesto - total;
+  const pct = Math.round((total / presupuesto) * 100);
+  const estado = restante >= 0
+    ? `Te queda ${formatoMonto(restante)} (${pct}% usado)`
+    : `Te pasaste por ${formatoMonto(-restante)} (${pct}% usado)`;
+  return [
+    '🎯 Presupuesto del mes',
+    '',
+    `Meta: ${formatoMonto(presupuesto)}`,
+    `Gastado: ${formatoMonto(total)}`,
+    estado,
+  ].join('\n');
+}
+
+export function msjPresupuestoFijado(monto) {
+  return `🎯 Presupuesto del mes fijado en ${formatoMonto(monto)}.`;
+}
+
+export function msjPresupuestoInvalido() {
+  return ['No entendí el monto 🤔', 'Escribe por ejemplo: `/presupuesto 1500`'].join('\n');
 }
 
 export function msjBorrarVacio() {

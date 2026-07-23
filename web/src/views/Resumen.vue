@@ -1,16 +1,24 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue';
 import { api } from '../lib/api.js';
-import { monto, mesActualLima } from '../lib/formato.js';
+import { monto, mesActualLima, nombreMes as fmtNombreMes } from '../lib/formato.js';
 import TarjetaKpi from '../components/resumen/TarjetaKpi.vue';
 import GraficoDonut from '../components/resumen/GraficoDonut.vue';
 import GraficoBarras from '../components/resumen/GraficoBarras.vue';
 import MediosPago from '../components/resumen/MediosPago.vue';
+import Presupuesto from '../components/resumen/Presupuesto.vue';
+import ModalPresupuesto from '../components/resumen/ModalPresupuesto.vue';
 
 const mes = ref(mesActualLima());
 const resumen = ref(null);
 const cargando = ref(true);
 const error = ref('');
+const modalPresupuesto = ref(false);
+
+function presupuestoGuardado() {
+  modalPresupuesto.value = false;
+  cargar();
+}
 
 async function cargar() {
   cargando.value = true;
@@ -65,25 +73,51 @@ const diasCompletos = computed(() => {
 const sinDatos = computed(() => resumen.value && resumen.value.cantidad === 0);
 
 const nombreMes = computed(() => {
-  const [y, m] = mes.value.split('-').map(Number);
-  return new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
+  const s = fmtNombreMes(mes.value); // "julio de 2026"
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; // "Julio de 2026"
 });
+
+// Navegación de meses en español: reemplaza al <input type="month"> nativo (que
+// el navegador renderiza en su propio idioma). No deja avanzar al futuro.
+const esMesActual = computed(() => mes.value >= mesActualLima());
+function cambiarMes(delta) {
+  const [y, m] = mes.value.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  const nuevo = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  if (nuevo > mesActualLima()) return;
+  mes.value = nuevo;
+}
 </script>
 
 <template>
   <div class="space-y-6">
-    <!-- Selector de mes -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-body-lg font-medium capitalize text-on-surface-variant">{{ nombreMes }}</p>
-      <label class="flex items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-lowest px-3 py-2">
+    <!-- Selector de mes (navegador en español, sin depender del input nativo) -->
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        aria-label="Mes anterior"
+        class="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant/60 bg-surface-lowest text-on-surface-variant transition-colors hover:bg-surface-high"
+        @click="cambiarMes(-1)"
+      >
+        <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      </button>
+
+      <div
+        class="flex min-w-[11rem] items-center justify-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-lowest px-4 py-2"
+      >
         <span class="material-symbols-outlined text-[20px] text-on-surface-variant">calendar_month</span>
-        <input
-          v-model="mes"
-          type="month"
-          :max="mesActualLima()"
-          class="bg-transparent text-body-sm outline-none"
-        />
-      </label>
+        <span class="text-body-lg font-medium">{{ nombreMes }}</span>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Mes siguiente"
+        :disabled="esMesActual"
+        class="flex h-10 w-10 items-center justify-center rounded-lg border border-outline-variant/60 bg-surface-lowest text-on-surface-variant transition-colors hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40"
+        @click="cambiarMes(1)"
+      >
+        <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+      </button>
     </div>
 
     <!-- Error -->
@@ -129,6 +163,13 @@ const nombreMes = computed(() => {
         </TarjetaKpi>
       </div>
 
+      <!-- Presupuesto del mes -->
+      <Presupuesto
+        :presupuesto="resumen.presupuesto"
+        :total="resumen.total"
+        @editar="modalPresupuesto = true"
+      />
+
       <!-- Estado vacío -->
       <div
         v-if="sinDatos"
@@ -162,5 +203,12 @@ const nombreMes = computed(() => {
         </section>
       </template>
     </template>
+
+    <ModalPresupuesto
+      v-if="modalPresupuesto"
+      :mes="mes"
+      @cerrar="modalPresupuesto = false"
+      @guardado="presupuestoGuardado"
+    />
   </div>
 </template>

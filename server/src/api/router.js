@@ -6,6 +6,7 @@ import { rutasGastos } from './rutas/gastos.js';
 import { rutasImagen } from './rutas/imagen.js';
 import { rutasCategorias } from './rutas/categorias.js';
 import { rutasResumen } from './rutas/resumen.js';
+import { rutasPresupuesto } from './rutas/presupuesto.js';
 
 export const apiRouter = Router();
 
@@ -18,6 +19,7 @@ apiRouter.use('/gastos', rutasImagen);
 apiRouter.use('/gastos', rutasGastos);
 apiRouter.use('/categorias', rutasCategorias);
 apiRouter.use('/resumen', rutasResumen);
+apiRouter.use('/presupuesto', rutasPresupuesto);
 
 // Errores no capturados en los handlers → {error} con status coherente.
 apiRouter.use((err, _req, res, _next) => {
