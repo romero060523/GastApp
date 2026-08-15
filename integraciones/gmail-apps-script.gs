@@ -28,22 +28,32 @@ var CONFIG = {
   // El mismo valor que INGESTA_API_KEY en Render.
   API_KEY: 'PEGA-AQUI-TU-INGESTA_API_KEY',
 
-  // Qué correos levantar. Se filtra por asunto/contenido y no por remitente porque
-  // las direcciones exactas de Yape/Interbank/BCP todavía no están confirmadas;
-  // `diagnostico()` las imprime y ahí se puede afinar a `from:(...)`, que es más barato.
+  // Qué correos levantar. Se filtra por REMITENTE, que es lo único estable.
   //
-  // Formatos confirmados el 14 ago 2026:
-  //   Yape      → "¡Acabas de yapear exitosamente!"
-  //   Interbank → "Constancia de Pago Plin"
-  //   BCP       → "Realizaste un yapeo a celular..." / "Pago de servicios"
-  CONSULTA: '("Constancia de Pago Plin" OR "yapear exitosamente" OR "Realizaste un yapeo" OR "Pago de servicios")',
+  // Remitentes confirmados el 14 ago 2026 (llegan a la pestaña "Notificaciones",
+  // pero eso da igual: GmailApp.search busca en todo el correo, no solo en la
+  // bandeja, así que las categorías no hay que mencionarlas):
+  //   "YAPE Notificaciones"  ·  "Interbank Servicio al Cliente"  ·  "BCP Notificaciones"
+  //
+  // A propósito NO se filtra por asunto. El asunto de Yape es
+  // "Por tu seguridad, te notificaremos por cada yapeo que realices" — genérico,
+  // idéntico en todos, y el dato ("¡Acabas de yapear exitosamente!") está en el
+  // cuerpo. Y el BCP usa "Constancia de ..." también para cosas que no son pagos
+  // ("Constancia de Configuración de Tarjeta"), así que por asunto no se separa.
+  //
+  // La consulta va deliberadamente ANCHA porque los dos errores no cuestan igual:
+  // un falso negativo pierde un gasto para siempre, mientras que un falso positivo
+  // solo queda como 'error' en la tabla, sin tocar nada. El filtro de verdad son
+  // los parsers, no esta consulta.
+  CONSULTA: 'from:(yape OR interbank OR bcp)',
 
   // Cuántos días mirar hacia atrás la PRIMERA vez. Después arranca desde el último
   // correo procesado.
   DIAS_PRIMERA_VEZ: 2,
 
-  // Tope por ejecución, para no pasarse del límite de 6 min de Apps Script.
-  MAX_POR_CORRIDA: 25,
+  // Tope de HILOS por ejecución, para no pasarse del límite de 6 min de Apps
+  // Script. Ojo que un hilo puede traer muchos mensajes (ver buscarMensajes).
+  MAX_HILOS_POR_CORRIDA: 25,
 };
 
 var CLAVE_ULTIMO_TS = 'gastapp_ultimo_ts';
@@ -91,11 +101,16 @@ function enviarCorreosNuevos() {
 /** Busca y aplana los hilos en mensajes, ordenados del más viejo al más nuevo. */
 function buscarMensajes(desdeMs) {
   var consulta = CONFIG.CONSULTA + ' after:' + Math.floor(desdeMs / 1000);
-  var hilos = GmailApp.search(consulta, 0, CONFIG.MAX_POR_CORRIDA);
+  var hilos = GmailApp.search(consulta, 0, CONFIG.MAX_HILOS_POR_CORRIDA);
 
-  // Se recorren los MENSAJES, no los hilos: Gmail agrupa por asunto y todas las
-  // constancias de Plin comparten asunto, así que acaban en el mismo hilo. Si se
-  // procesara por hilo, solo entraría el primer pago de la serie.
+  // Se recorren los MENSAJES, no los hilos. Confirmado con datos reales: el asunto
+  // de Yape ("Por tu seguridad, te notificaremos por cada yapeo que realices") y el
+  // de Interbank ("Constancia de Pago Plin") son idénticos en cada pago, así que
+  // Gmail mete TODOS los yapeos en un mismo hilo. Procesando por hilo solo entraría
+  // el primer pago de la serie y nunca más.
+  //
+  // Por eso mismo un hilo puede traer cientos de mensajes; el filtro `ts <= desde`
+  // de la función que llama es el que evita reenviarlos todos.
   var mensajes = [];
   var porHilo = GmailApp.getMessagesForThreads(hilos);
   for (var i = 0; i < porHilo.length; i++) {

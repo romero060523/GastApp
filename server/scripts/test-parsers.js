@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsearNotificacion } from '../src/ingesta/parsers/index.js';
+import { clasificarCorreo } from '../src/ingesta/parsers/correo/clasificacion.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../test/notificaciones');
 
@@ -55,6 +56,29 @@ for (const caso of ejemplos) {
   for (const e of errores) console.log(`   ${e}`);
   console.log(`   obtenido: ${JSON.stringify(obtenido)}`);
   console.log('');
+}
+
+// Clasificación de correos: qué ES cada correo antes de sacarle datos. Se prueba
+// aparte porque es el filtro que decide si un correo llega siquiera a los parsers,
+// y porque el BCP manda comprobantes, traspasos y publicidad por el mismo remitente.
+const correos = await leerJson('correos-clasificacion.json');
+if (correos) {
+  console.log(`\n═══ correos-clasificacion.json · ${correos.length} caso(s) ═══\n`);
+  for (const caso of correos) {
+    const obtenido = clasificarCorreo(caso.noti);
+    const errores = comparar(obtenido, caso.esperado);
+
+    if (errores.length === 0) {
+      console.log(`✔ ${caso.nombre}`);
+      continue;
+    }
+    fallos++;
+    console.log(`✘ ${caso.nombre}`);
+    console.log(`   asunto: ${caso.noti.titulo}`);
+    for (const e of errores) console.log(`   ${e}`);
+    console.log(`   obtenido: ${JSON.stringify(obtenido)}`);
+    console.log('');
+  }
 }
 
 // Volcado real del celular (gitignoreado): sin `esperado`, solo se muestra qué
