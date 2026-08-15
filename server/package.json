@@ -12,7 +12,9 @@
     "dev": "node --watch src/index.js",
     "migrate": "node src/db/migrate.js",
     "set-webhook": "node scripts/set-webhook.js",
-    "test-extractor": "node scripts/test-extractor.js"
+    "test-extractor": "node scripts/test-extractor.js",
+    "test-parsers": "node scripts/test-parsers.js",
+    "ver-notificaciones": "node scripts/ver-notificaciones.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.112.3",

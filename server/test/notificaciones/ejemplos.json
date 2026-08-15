@@ -1,0 +1,128 @@
+[
+  {
+    "nombre": "REAL plin-enviado (Interbank, 14 ago 2026)",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "pe.interbank.movil",
+      "titulo": "Interbank",
+      "texto": "Plineaste S/ 2.00 a Diego H Alarcon V"
+    },
+    "esperado": {
+      "medio": "plin",
+      "direccion": "enviado",
+      "monto": 2,
+      "moneda": "PEN",
+      "destinatario": "Diego H Alarcon V",
+      "nroOperacion": null,
+      "confianza": "alta"
+    }
+  },
+  {
+    "nombre": "REAL yape-recibido (14 ago 2026)",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "com.bcp.innovacxion.yapeapp",
+      "titulo": "Confirmación de Pago",
+      "texto": "Diego Ala* te envió un pago por S/ 15. El cód. de seguridad es: 420"
+    },
+    "esperado": {
+      "medio": "yape",
+      "direccion": "recibido",
+      "monto": 15,
+      "moneda": "PEN",
+      "destinatario": null,
+      "confianza": "alta"
+    }
+  },
+  {
+    "nombre": "plin-enviado-decimales-y-miles",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "pe.interbank.movil",
+      "titulo": "Interbank",
+      "texto": "Plineaste S/ 1,250.50 a Bodega La Esquina. Operación 01234567"
+    },
+    "esperado": {
+      "medio": "plin",
+      "direccion": "enviado",
+      "monto": 1250.5,
+      "moneda": "PEN",
+      "destinatario": "Bodega La Esquina",
+      "nroOperacion": "01234567",
+      "confianza": "alta"
+    }
+  },
+  {
+    "nombre": "plin-enviado-nombre-con-inicial",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "pe.interbank.movil",
+      "titulo": "Interbank",
+      "texto": "Plineaste S/ 8.50 a Juan P. Pérez"
+    },
+    "esperado": {
+      "medio": "plin",
+      "direccion": "enviado",
+      "monto": 8.5,
+      "destinatario": "Juan P. Pérez",
+      "confianza": "alta"
+    }
+  },
+  {
+    "nombre": "bcp-consumo-tarjeta",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "com.bcp.bank.bcp",
+      "titulo": "Banca Móvil BCP",
+      "texto": "Consumo de S/ 120.50 en METRO LIMA con tu Tarjeta de Débito"
+    },
+    "esperado": {
+      "medio": "bcp",
+      "direccion": "enviado",
+      "monto": 120.5,
+      "moneda": "PEN",
+      "destinatario": "METRO LIMA",
+      "confianza": "alta"
+    }
+  },
+  {
+    "nombre": "bcp-ruido-linea-de-credito",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "com.bcp.bank.bcp",
+      "titulo": "BCP",
+      "texto": "Tu Línea de Crédito BCP registra un consumo de S/ 200.00 pendiente"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "banco-no-soportado",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "com.bbva.nxt_peru",
+      "titulo": "BBVA",
+      "texto": "Realizaste una transferencia por S/ 80.00"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "sin-monto",
+    "noti": {
+      "fuente": "notificacion",
+      "remitente": "com.bcp.innovacxion.yapeapp",
+      "titulo": "Yape",
+      "texto": "Tienes una nueva promoción disponible"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "correo-todavia-sin-parser",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "no-reply@yape.com.pe",
+      "titulo": "¡Acabas de yapear exitosamente!",
+      "texto": "Monto de yapeo S/ 11.00 Nombre del Beneficiario Diego Ala* Nº de operación 29803112"
+    },
+    "esperado": null
+  }
+]

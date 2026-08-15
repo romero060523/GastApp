@@ -13,12 +13,26 @@ export const limiteLogin = rateLimit({
   message: { error: 'Demasiados intentos, espera unos minutos.' },
 });
 
+// Ingesta automática: el sensor del celular manda muchas notificaciones seguidas
+// (una por pago), pero nada que justifique una ráfaga. Tope amplio anti-bucle.
+export const limiteIngesta = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas notificaciones, espera un momento.' },
+});
+
 // Comparación en tiempo constante para no filtrar la longitud/contenido.
-function passwordCorrecta(candidata) {
+function igualSeguro(candidata, esperada) {
   const a = Buffer.from(String(candidata));
-  const b = Buffer.from(config.dashboardPassword);
+  const b = Buffer.from(esperada);
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+function passwordCorrecta(candidata) {
+  return igualSeguro(candidata, config.dashboardPassword);
 }
 
 export function login(req, res) {
@@ -42,4 +56,14 @@ export function requiereAuth(req, res, next) {
   } catch {
     return res.status(401).json({ error: 'Token inválido o expirado.' });
   }
+}
+
+// Middleware de la ingesta: el sensor del celular no puede hacer login ni
+// renovar un JWT de 24 h, así que usa una API key fija en X-API-Key.
+export function requiereApiKey(req, res, next) {
+  const key = req.get('x-api-key');
+  if (!key || !igualSeguro(key, config.ingestaApiKey)) {
+    return res.status(401).json({ error: 'API key inválida.' });
+  }
+  return next();
 }

@@ -23,10 +23,18 @@ Los comandos del server se corren desde `server/`:
   sobre `server/test/comprobantes/` e imprime el JSON de cada captura. Es LA
   validación del extractor: hay que verificar los valores contra las imágenes
   (las capturas se pueden abrir con el tool Read), no solo que el script no falle.
+- `pnpm run test-parsers` — corre los parsers de notificaciones sobre
+  `server/test/notificaciones/`. Es LA validación de los parsers: `ejemplos.json`
+  (versionado, textos inventados) se compara contra lo esperado y falla con exit 1;
+  `reales.json` (gitignoreado, volcado del celular) es exploratorio e imprime el
+  % de cobertura. No toca red ni base, así que corre sin `.env`.
+- `pnpm run ver-notificaciones [--limit N] [--estado X] [--json]` — vuelca lo que
+  el sensor capturó. Standalone como `migrate`: solo necesita `DATABASE_URL`, sin
+  el resto del config (en local los secretos suelen estar vacíos, viven en Render).
 - `pnpm run set-webhook` — registra el webhook en Telegram (tras cada deploy).
 
-No hay linter ni framework de tests: la validación es `test-extractor` más
-pruebas manuales por Telegram.
+No hay linter ni framework de tests: la validación es `test-extractor`,
+`test-parsers` y pruebas manuales por Telegram.
 
 `server/test/comprobantes/` está **gitignoreada** (capturas reales con datos
 personales). Cubre: Yape (normal, con comentario, pago con código), BCP (2
@@ -97,9 +105,9 @@ Un solo proceso Node ≥20 (ESM) en `server/src/index.js` con tres áreas:
   `resumen` (`?mes=YYYY-MM`, todo agregado en SQL; devuelve también `presupuesto`),
   `presupuesto` (GET detalle del mes, PUT upsert del override, DELETE),
   `deudas` (CRUD de deudas + subrecurso `/:id/abonos` para pagos parciales;
-  saldo/estado derivados, valida que el abono no exceda el saldo) e `imagen`
-  (proxy `getFile` + stream, sin exponer el token). **Todo handler async va
-  envuelto en `ah()`**
+  saldo/estado derivados, valida que el abono no exceda el saldo), `imagen`
+  (proxy `getFile` + stream, sin exponer el token) e `ingesta` (notificaciones
+  del celular). **Todo handler async va envuelto en `ah()`**
   (`asyncHandler.js`): Express 4 no reenvía el rechazo de un async al middleware
   de error y la request quedaría colgada.
 
@@ -125,6 +133,74 @@ tocan el resumen ni el presupuesto. El **saldo** (`monto − Σ abonos`), el
 devuelven como `'YYYY-MM-DD'` con `to_char` para no arrastrar zona horaria.
 Cada abono guarda un `medio` opcional (mismo enum que `gastos.medio`), y el
 listado admite búsqueda por contraparte (`?q=`).
+
+La **ingesta automática** (`POST /api/ingesta/notificacion`) detecta pagos sin que
+haya que mandar capturas. La **fuente es el correo**, y eso no fue una preferencia
+sino una medición (14 ago 2026): Yape **no notifica los pagos enviados**, solo los
+recibidos; el BCP tampoco notifica; únicamente Plin notifica al enviar. Lo que sí
+llega siempre es el correo — Yape (solo si el monto pasa de S/ 10), la constancia
+Plin de Interbank y los comprobantes BCP. Como el correo cubre todo lo que cubre la
+notificación, usar ambas duplicaría los pagos de Plin con textos distintos que la
+huella no puede emparejar: **fuente única, el correo**. `fuente` (`correo` |
+`notificacion`) queda en el modelo para no atarnos a un solo canal.
+**Los yapeos de S/ 10 o menos no dejan rastro en ningún lado** y siguen siendo
+manuales (captura o texto al bot); por eso `foto.js` y `texto.js` no se tocan.
+
+El puente es `integraciones/gmail-apps-script.gs`, un Apps Script que corre **dentro
+del Gmail de Andy** y POSTea cada 10 min. Se eligió sobre consultar Gmail desde el
+server porque evita guardar un refresh token de OAuth y porque Render free duerme y
+no puede despertarse solo: aquí el POST es lo que lo despierta. Su `diagnostico()`
+imprime el texto plano exacto de cada correo — es LA herramienta para escribir los
+parsers.
+
+Es la única ruta que **no** usa el JWT (ni el Apps Script ni el celular pueden hacer
+login): entra por `X-API-Key` (`INGESTA_API_KEY`), montada antes de `requiereAuth`
+en `router.js`, con rate limit propio. Guarda el texto **crudo** en
+`notificaciones` — log de auditoría, materia prima para los parsers e idempotencia
+vía `huella` UNIQUE (`sha256(fuente|remitente|titulo|texto|minuto(posted_en))`).
+`postedEn` es obligatorio: si el server lo pusiera con `now()`, cada reenvío sería
+un aviso nuevo. `remitente` guarda la dirección de correo o el package name de
+Android según la fuente.
+`gastos.origen` (`foto` | `texto` | `notificacion`) dice de dónde salió cada gasto.
+Puesta en marcha y qué medir: `docs/ingesta-correo.md`.
+
+- **`ingesta/`** — lo que convierte ese texto crudo en un gasto. `parsers/index.js`
+  despacha **por fuente**, porque las dos redactan distinto: la notificación es
+  prosa (`Plineaste S/ 2.00 a Diego H Alarcon V`) y el correo es una tabla de
+  `etiqueta: valor` que hay que leer por etiqueta — el comprobante de servicios trae
+  cuatro montos (total, importe, cargo fijo, mora) y "el primer S/" da el valor
+  equivocado. Los de notificación salen de `crearParser()` en `comun.js`.
+  **`PARSERS_CORREO` está vacío**: faltan los cuerpos en texto plano reales, así que
+  por ahora los correos caen en `error` con su texto guardado (que es justamente lo
+  que hace falta) y se recuperan con `reprocesar`.
+  El `medio` lo decide la **marca emisora**, nunca el destinatario — los datos
+  reales lo confirman de la peor manera: la constancia Plin de Interbank trae
+  `Destino: Yape` y el correo del BCP trae `Destino: Interbank`.
+  `fallbackLlm.js` pregunta a Gemini sobre texto plano cuando ningún regex reconoce,
+  apagado por defecto y con tope diario: esa cuota la necesita el extractor.
+  `procesar.js` orquesta (parsear → ingreso se ignora → categoría → sombra o
+  registrar → aviso del bot) y **nunca lanza**: lo llama un fire-and-forget desde la
+  ruta, así que un throw suelto sería un unhandledRejection. El aviso va al final y
+  con su propio `catch`: si Telegram falla, el gasto ya quedó guardado y no se
+  revierte.
+
+`INGESTA_MODO` (`sombra` | `registrar`) es el interruptor entre solo observar y
+crear el gasto de verdad. En `sombra` el aviso termina en estado `sombra` con el
+gasto simulado en `detalle` — distinto de `ignorada`, que se descartó a propósito.
+`POST /api/ingesta/:id/reprocesar` vuelve a correr los parsers sobre uno ya
+guardado: tras corregir un regex el correo no se puede reenviar, la huella lo
+rechazaría como repetido.
+
+Pendiente conocido: un **traspaso entre cuentas propias** (yapeo del BCP a tu propia
+cuenta de Interbank) llega igual que un pago normal pero no es un gasto; hay que
+descartarlo por nombre del beneficiario.
+
+`bot/avisos.js` es el único sitio donde el bot habla sin que haya un update, así
+que usa `bot.api.sendMessage` en vez de `ctx` (no necesita `bot.init()`: eso solo
+llena `botInfo`). El botón Deshacer reusa el callback `del:si:<id>` de `/borrar`.
+Ojo al armarlo: `tecladoCategorias()` cierra fila cada 2 botones, así que con un
+número par de categorías ya dejó una fila abierta y un `row()` extra dejaría una
+fila vacía que Telegram rechaza.
 
 ## Dashboard web (`web/`)
 
@@ -191,6 +267,36 @@ Vue 3 en `web/`: Login, Resumen, Gastos y Categorías, consume `/api`),
 en el dashboard; ledger aparte, solo dashboard; incluye método de pago por
 abono, búsqueda por contraparte y el detalle con avatar/chips/timeline según
 los mockups de Stitch "Detalle Deuda").
+
+En curso, fase 11 (ingesta automática de pagos, **desde el correo**; ver
+`docs/ingesta-correo.md`). El pipeline está en código — endpoint con API key,
+`notificaciones`, `gastos.origen`, módulo `ingesta/`, aviso del bot y el Apps
+Script de Gmail — y arranca en `INGESTA_MODO=sombra`.
+
+Arrancó apuntando a las notificaciones de Android y se **replanteó con datos
+reales**: se midió que Yape no notifica los pagos enviados y el BCP tampoco, así
+que la fuente pasó a ser el correo (§ ingesta automática, arriba). No repetir esa
+discusión sin datos nuevos.
+
+**Lo que falta no es código, son datos.** Nada se ha capturado todavía: hasta que
+esto no esté desplegado en Render, el Apps Script postea contra un 404. El orden
+es: desplegar → instalar el Apps Script y correr `diagnostico()` → **escribir los
+parsers de correo** con esos textos planos (`PARSERS_CORREO` está vacío) → dejarlo
+en sombra unos días → `registrar`.
+
+Los `test/notificaciones/ejemplos.json` marcados `REAL` salen de pagos verdaderos;
+el resto son sintéticos y hay que confirmarlos.
+
+Pendientes de la fase 11, cada uno en su rama a partir de `feat/add-auto-ingest`:
+parsers de correo (bloqueado por los datos), categoría aprendida por destinatario
+(`feat/add-learned-category`, migración 008) y vista Ingesta en el dashboard
+(`feat/add-ingest-view`; los endpoints
+`reprocesar`/`ignorar` ya están).
+
+**Cada fase o módulo va en su propia rama**, nunca directo en `main`, y se mergea
+por PR (`feat/add-salary`, `feat/add-loan-debt`, `feat/add-auto-ingest`). Regla que
+evita el conflicto típico: **una migración por rama**, numerada según el orden de
+merge — dos ramas creando el mismo `00N_*.sql` a la vez es pelea segura.
 
 Un commit por fase. **Los commits los hace Andy**: nunca ejecutar
 `git commit`; solo redactar el mensaje sugerido (en español, sin tildes).
