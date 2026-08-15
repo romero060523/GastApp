@@ -58,26 +58,52 @@ export function msjGastoEfectivo(gasto) {
 
 const NOMBRE_MEDIO = { yape: 'Yape', plin: 'Plin', bcp: 'BCP', efectivo: 'Efectivo' };
 
+// Cuerpo común de un gasto que no es efectivo: monto, medio, quién, cuándo y
+// categoría. Lo comparten el comprobante escaneado y el detectado por notificación.
+function cuerpoGasto(gasto) {
+  const lineas = [
+    `📱 ${formatoMonto(gasto.monto, gasto.moneda)} · ${NOMBRE_MEDIO[gasto.medio] ?? gasto.medio}`,
+  ];
+  if (gasto.destinatario) lineas.push(`👤 ${gasto.destinatario}`);
+  lineas.push(`🗓 ${formatoFecha(gasto.fecha_operacion)}`);
+  if (gasto.nro_operacion) lineas.push(`🔢 Op. ${gasto.nro_operacion}`);
+  lineas.push(`🏷 ${gasto.categoria_emoji ?? '📦'} ${gasto.categoria_nombre ?? 'Otros'}`);
+  return lineas;
+}
+
 export function msjGastoComprobante(gasto) {
   const lineas = [];
   if (gasto.confianza === 'baja') {
     lineas.push('🔍 No leí el comprobante con total claridad: revisa los datos.', '');
   }
-  lineas.push(
-    '✅ Gasto registrado',
-    '',
-    `📱 ${formatoMonto(gasto.monto, gasto.moneda)} · ${NOMBRE_MEDIO[gasto.medio] ?? gasto.medio}`,
-  );
-  if (gasto.destinatario) lineas.push(`👤 ${gasto.destinatario}`);
-  lineas.push(`🗓 ${formatoFecha(gasto.fecha_operacion)}`);
-  if (gasto.nro_operacion) lineas.push(`🔢 Op. ${gasto.nro_operacion}`);
-  lineas.push(`🏷 ${gasto.categoria_emoji ?? '📦'} ${gasto.categoria_nombre ?? 'Otros'}`, '', FIRMA);
+  lineas.push('✅ Gasto registrado', '', ...cuerpoGasto(gasto), '', FIRMA);
   return lineas.join('\n');
 }
 
-// Render según el origen del gasto (los callbacks de categoría editan ambos tipos).
+// Gasto que entró solo, desde la notificación del celular. Nadie mandó nada, así
+// que el mensaje tiene que decir de dónde salió y cómo revertirlo.
+export function msjGastoAutomatico(gasto) {
+  const lineas = [];
+  if (gasto.confianza === 'baja') {
+    lineas.push('🔍 Leí la notificación con dudas: revisa los datos.', '');
+  }
+  lineas.push(
+    '🔔 Detecté un pago y lo registré',
+    '',
+    ...cuerpoGasto(gasto),
+    '',
+    'Toca una categoría para corregirla, o 🗑 Deshacer si no era un gasto.',
+    FIRMA,
+  );
+  return lineas.join('\n');
+}
+
+// Render según el origen del gasto (los callbacks de categoría editan los tres
+// tipos: hay que devolver el mismo formato con el que se envió el mensaje).
 export function msjGasto(gasto) {
-  return gasto.medio === 'efectivo' ? msjGastoEfectivo(gasto) : msjGastoComprobante(gasto);
+  if (gasto.medio === 'efectivo') return msjGastoEfectivo(gasto);
+  if (gasto.origen === 'notificacion') return msjGastoAutomatico(gasto);
+  return msjGastoComprobante(gasto);
 }
 
 export function msjDuplicado(gasto) {

@@ -18,7 +18,9 @@ function normalizar(texto) {
   return texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
-function categoriaPorKeywords(nota, categorias) {
+// Exportada porque la ingesta automática la reusa sobre el destinatario/comercio
+// de la notificación ("Bodega La Esquina" → Comida), no solo el texto de efectivo.
+export function categoriaPorKeywords(nota, categorias) {
   const notaNorm = normalizar(nota);
   for (const { categoria, palabras } of KEYWORDS_CATEGORIA) {
     if (palabras.some((p) => notaNorm.includes(p))) {

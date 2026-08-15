@@ -2,8 +2,8 @@ import { pool } from '../pool.js';
 
 export async function insertarGastoEfectivo({ monto, nota, categoriaId }) {
   const { rows } = await pool.query(
-    `INSERT INTO gastos (monto, medio, fecha_operacion, nota, categoria_id, confianza)
-     VALUES ($1, 'efectivo', now(), $2, $3, 'alta')
+    `INSERT INTO gastos (monto, medio, fecha_operacion, nota, categoria_id, confianza, origen)
+     VALUES ($1, 'efectivo', now(), $2, $3, 'alta', 'texto')
      RETURNING *`,
     [monto, nota, categoriaId],
   );
@@ -28,6 +28,29 @@ export async function insertarGastoComprobante({
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING *`,
     [monto, moneda, medio, destinatario, nroOperacion, fechaOperacion, categoriaId, telegramFileId, confianza],
+  );
+  return rows[0];
+}
+
+// Gasto detectado por la notificación del celular: no hay captura que guardar
+// (telegram_file_id queda null) y la fecha es la de la notificación, no now().
+export async function insertarGastoNotificacion({
+  monto,
+  moneda,
+  medio,
+  destinatario,
+  nroOperacion,
+  fechaOperacion,
+  categoriaId,
+  confianza,
+}) {
+  const { rows } = await pool.query(
+    `INSERT INTO gastos
+       (monto, moneda, medio, destinatario, nro_operacion, fecha_operacion,
+        categoria_id, confianza, origen)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'notificacion')
+     RETURNING *`,
+    [monto, moneda, medio, destinatario, nroOperacion, fechaOperacion, categoriaId, confianza],
   );
   return rows[0];
 }

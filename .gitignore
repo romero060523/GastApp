@@ -7,5 +7,9 @@ dist/
 # Capturas reales de prueba (contienen datos personales)
 server/test/comprobantes/
 
+# Notificaciones reales volcadas del celular (traen nombres de contactos).
+# Los ejemplos anonimos de test/notificaciones/ejemplos.json si se versionan.
+server/test/notificaciones/reales.json
+
 .DS_Store
 Thumbs.db

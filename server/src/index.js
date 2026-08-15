@@ -6,6 +6,9 @@ import { bot } from './bot/bot.js';
 import { apiRouter } from './api/router.js';
 
 const app = express();
+// Render termina TLS en su proxy: sin esto express-rate-limit ve siempre la IP
+// del proxy y limita a todos los clientes juntos (un solo salto = 1).
+app.set('trust proxy', 1);
 app.use(express.json());
 
 app.get('/health', (_req, res) => {

@@ -10,6 +10,7 @@ const obligatorias = [
   'DATABASE_URL',
   'DASHBOARD_PASSWORD',
   'JWT_SECRET',
+  'INGESTA_API_KEY',
 ];
 
 // Solo necesarias en producción (en dev hay defaults o no aplican)
@@ -23,6 +24,21 @@ if (!['gemini', 'anthropic'].includes(provider)) {
   process.exit(1);
 }
 obligatorias.push(provider === 'gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY');
+
+// Interruptor de la ingesta automática: 'sombra' guarda la notificación y lo que
+// HABRÍA registrado, sin tocar gastos; 'registrar' crea el gasto y avisa por bot.
+const ingestaModo = process.env.INGESTA_MODO || 'sombra';
+if (!['sombra', 'registrar'].includes(ingestaModo)) {
+  console.error(`INGESTA_MODO inválido: "${ingestaModo}" (debe ser sombra o registrar)`);
+  process.exit(1);
+}
+
+// Fallback LLM de la ingesta: si ningún parser reconoce la notificación, se le
+// pregunta a Gemini sobre el texto. Apagado por defecto para no gastar la cuota
+// del tier free, que la necesita el extractor de comprobantes.
+const ingestaLlmFallback = ['1', 'true', 'si'].includes(
+  String(process.env.INGESTA_LLM_FALLBACK ?? '').toLowerCase(),
+);
 
 const faltantes = obligatorias.filter((v) => !process.env[v]);
 if (faltantes.length > 0) {
@@ -51,4 +67,7 @@ export const config = {
   dashboardPassword: process.env.DASHBOARD_PASSWORD,
   jwtSecret: process.env.JWT_SECRET,
   webOrigin: process.env.WEB_ORIGIN || 'http://localhost:5173',
+  ingestaApiKey: process.env.INGESTA_API_KEY,
+  ingestaModo,
+  ingestaLlmFallback,
 };
