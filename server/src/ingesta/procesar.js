@@ -11,14 +11,28 @@ import { insertarGastoNotificacion, buscarGastoPorOperacion, obtenerGasto } from
 import { listarCategorias } from '../db/queries/categorias.js';
 import { categoriaPorKeywords } from '../bot/texto.js';
 import { avisarGastoAutomatico } from '../bot/avisos.js';
-import { parsearNotificacion } from './parsers/index.js';
+import { parsearNotificacion, motivoDescarte } from './parsers/index.js';
 import { parsearConLlm } from './fallbackLlm.js';
+
+const DESCARTES = {
+  traspaso_propio: 'Movimiento entre cuentas propias: no es un gasto.',
+  ruido: 'Aviso del banco sin movimiento de dinero.',
+};
 
 // Los parsers son puro regex y no fallan; el fallback sí (red, cuota, JSON roto).
 // Que el LLM se caiga no debe tumbar el procesamiento: se trata como "no reconocida".
+//
+// Devuelve el pago, o `{descarte}` cuando el aviso se reconoció pero a propósito no
+// genera gasto, o null si no se entendió.
 async function reconocer(noti) {
   const porRegex = parsearNotificacion(noti);
   if (porRegex) return porRegex;
+
+  // Antes del LLM: si ya sabemos que es un traspaso propio o publicidad del banco,
+  // preguntarle al modelo es gastar cuota para confirmar algo que ya está decidido.
+  const descarte = motivoDescarte(noti);
+  if (descarte) return { descarte };
+
   try {
     return await parsearConLlm(noti);
   } catch (err) {
@@ -44,6 +58,12 @@ export async function procesarNotificacion(noti) {
   try {
     const pago = await reconocer(noti);
 
+    // 'error' se reserva para lo que hay que MIRAR. Un traspaso propio o un aviso
+    // publicitario se reconocieron bien y se tiraron a propósito: si cayeran en
+    // 'error' junto a los formatos nuevos, el estado dejaría de servir para nada.
+    if (pago?.descarte) {
+      return marcar(noti, { estado: 'ignorada', detalle: DESCARTES[pago.descarte] ?? pago.descarte });
+    }
     if (!pago) {
       return marcar(noti, { estado: 'error', detalle: 'Ningún parser reconoció el texto.' });
     }

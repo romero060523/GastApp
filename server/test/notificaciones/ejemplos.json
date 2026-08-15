@@ -114,15 +114,5 @@
       "texto": "Tienes una nueva promoción disponible"
     },
     "esperado": null
-  },
-  {
-    "nombre": "correo-todavia-sin-parser",
-    "noti": {
-      "fuente": "correo",
-      "remitente": "no-reply@yape.com.pe",
-      "titulo": "¡Acabas de yapear exitosamente!",
-      "texto": "Monto de yapeo S/ 11.00 Nombre del Beneficiario Diego Ala* Nº de operación 29803112"
-    },
-    "esperado": null
   }
 ]

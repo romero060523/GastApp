@@ -165,14 +165,16 @@ Android según la fuente.
 Puesta en marcha y qué medir: `docs/ingesta-correo.md`.
 
 - **`ingesta/`** — lo que convierte ese texto crudo en un gasto. `parsers/index.js`
-  despacha **por fuente**, porque las dos redactan distinto: la notificación es
-  prosa (`Plineaste S/ 2.00 a Diego H Alarcon V`) y el correo es una tabla de
-  `etiqueta: valor` que hay que leer por etiqueta — el comprobante de servicios trae
-  cuatro montos (total, importe, cargo fijo, mora) y "el primer S/" da el valor
-  equivocado. Los de notificación salen de `crearParser()` en `comun.js`.
-  **`PARSERS_CORREO` está vacío**: faltan los cuerpos en texto plano reales, así que
-  por ahora los correos caen en `error` con su texto guardado (que es justamente lo
-  que hace falta) y se recuperan con `reprocesar`.
+  despacha **por fuente**: la notificación es prosa (`Plineaste S/ 2.00 a Diego H
+  Alarcon V`) y el correo es una tabla de etiquetas.
+  En `parsers/correo/` hay dos pasos. Primero `clasificacion.js` decide **qué es**
+  el correo, porque el BCP manda comprobantes, traspasos entre cuentas propias,
+  configuraciones y encuestas por el mismo remitente. Después `campos.js` extrae, y
+  hay **tres estrategias porque cada banco convierte su HTML distinto**: BCP
+  `Etiqueta *valor*` en la misma línea, Interbank etiqueta y valor en líneas
+  separadas, Yape todo en un renglón. Nunca se toma "el primer S/": se pide el campo
+  por nombre, que el comprobante de servicios trae cuatro montos (total, importe,
+  cargo fijo, mora).
   El `medio` lo decide la **marca emisora**, nunca el destinatario — los datos
   reales lo confirman de la peor manera: la constancia Plin de Interbank trae
   `Destino: Yape` y el correo del BCP trae `Destino: Interbank`.
@@ -191,9 +193,22 @@ gasto simulado en `detalle` — distinto de `ignorada`, que se descartó a prop�
 guardado: tras corregir un regex el correo no se puede reenviar, la huella lo
 rechazaría como repetido.
 
-Pendiente conocido: un **traspaso entre cuentas propias** (yapeo del BCP a tu propia
-cuenta de Interbank) llega igual que un pago normal pero no es un gasto; hay que
-descartarlo por nombre del beneficiario.
+`error` está reservado para lo que hay que **mirar** (un formato nuevo). Un traspaso
+propio o una publicidad del banco se reconocieron bien y se tiraron a propósito:
+esos van a `ignorada` con su motivo, o el estado dejaría de servir para detectar
+problemas reales. `motivoDescarte()` es lo que los separa, y se consulta **antes**
+del fallback LLM para no gastar cuota confirmando algo ya decidido.
+
+Dos trampas de deduplicación, ambas con evidencia real:
+- El `UNIQUE (medio, nro_operacion)` **sí** cubre el caso captura ↔ correo: todos los
+  correos traen número de operación. Comprobado con el pago a TECSUP (op. 04609116),
+  que ya estaba por foto y su correo quedó `ignorada` en vez de duplicarse.
+- **No deduplicar por monto + ventana de tiempo**: hay tres consumos reales de
+  S/ 5.63 en el mismo comercio con minutos de diferencia. Son tres gastos.
+
+Pendiente conocido: un **yapeo a tu propia cuenta** (del BCP a tu Interbank) llega
+igual que un pago normal y no se auto-etiqueta como los traspasos del BCP; solo lo
+delata el nombre del beneficiario.
 
 `bot/avisos.js` es el único sitio donde el bot habla sin que haya un update, así
 que usa `bot.api.sendMessage` en vez de `ctx` (no necesita `bot.init()`: eso solo
@@ -278,20 +293,18 @@ reales**: se midió que Yape no notifica los pagos enviados y el BCP tampoco, as
 que la fuente pasó a ser el correo (§ ingesta automática, arriba). No repetir esa
 discusión sin datos nuevos.
 
-**Lo que falta no es código, son datos.** Nada se ha capturado todavía: hasta que
-esto no esté desplegado en Render, el Apps Script postea contra un 404. El orden
-es: desplegar → instalar el Apps Script y correr `diagnostico()` → **escribir los
-parsers de correo** con esos textos planos (`PARSERS_CORREO` está vacío) → dejarlo
-en sombra unos días → `registrar`.
+El Apps Script ya corre y el pipeline se validó contra **18 correos reales de
+producción**: 10 movimientos reconocidos, 8 descartados a propósito, 0 sin parser.
+Falta desplegar los parsers (los correos que llegaron antes quedaron en `error` y
+se recuperan con `reprocesar`), dejarlo en sombra unos días y pasar a `registrar`.
 
-Los `test/notificaciones/ejemplos.json` marcados `REAL` salen de pagos verdaderos;
+Los `test/notificaciones/*.json` marcados `REAL` salen de pagos verdaderos;
 el resto son sintéticos y hay que confirmarlos.
 
 Pendientes de la fase 11, cada uno en su rama a partir de `feat/add-auto-ingest`:
-parsers de correo (bloqueado por los datos), categoría aprendida por destinatario
-(`feat/add-learned-category`, migración 008) y vista Ingesta en el dashboard
-(`feat/add-ingest-view`; los endpoints
-`reprocesar`/`ignorar` ya están).
+descartar el yapeo a cuenta propia por nombre del beneficiario, categoría aprendida
+por destinatario (`feat/add-learned-category`, migración 008) y vista Ingesta en el
+dashboard (`feat/add-ingest-view`; los endpoints `reprocesar`/`ignorar` ya están).
 
 **Cada fase o módulo va en su propia rama**, nunca directo en `main`, y se mergea
 por PR (`feat/add-salary`, `feat/add-loan-debt`, `feat/add-auto-ingest`). Regla que

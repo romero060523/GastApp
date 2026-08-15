@@ -16,19 +16,35 @@ export function textoCompleto({ titulo, texto }) {
   return [titulo, texto].filter(Boolean).join(' — ');
 }
 
-// "1,250.50" → 1250.5 (formato peruano: coma de miles, punto decimal).
-// "25,50" → 25.5 (coma decimal, raro pero aparece).
+// Convierte el número tal como lo escribe el banco. El último separador manda: si
+// le siguen 1 o 2 dígitos es el decimal, y cualquier otro separador es de miles.
+//
+//   "7.90"     → 7.9        "1,660.00" → 1660
+//   "1359.90"  → 1359.9     "1,660"    → 1660
+//   "25,50"    → 25.5       "10"       → 10
+//
+// Antes esto se hacía con alternativas dentro del regex y el BCP lo rompía: como
+// escribe los miles SIN coma ("Monto total: *S/ 1359.90*"), la primera alternativa
+// casaba "135" y se daba por satisfecha. Un pago de S/ 1359.90 entraba como S/ 135.
 function aNumero(crudo) {
-  const soloComaDecimal = /^\d{1,3}(?:,\d{2})$/.test(crudo);
-  const limpio = soloComaDecimal ? crudo.replace(',', '.') : crudo.replace(/,/g, '');
-  const n = Number(limpio);
+  const limpio = String(crudo).trim().replace(/[.,]+$/, '');
+  const decimal = Math.max(limpio.lastIndexOf(','), limpio.lastIndexOf('.'));
+  const digitosTrasSeparador = decimal === -1 ? -1 : limpio.length - decimal - 1;
+
+  const normalizado = digitosTrasSeparador >= 1 && digitosTrasSeparador <= 2
+    ? `${limpio.slice(0, decimal).replace(/[.,]/g, '')}.${limpio.slice(decimal + 1)}`
+    : limpio.replace(/[.,]/g, '');
+
+  const n = Number(normalizado);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 // Primer monto con símbolo de moneda. Se exige el símbolo a propósito: los textos
 // traen otros números (últimos 4 dígitos de la tarjeta, nro. de operación) y un
-// \d+ suelto los confundiría con el importe.
-const REGEX_MONTO = /(US\$|S\/\.?|\$)\s*(\d{1,3}(?:[,.]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i;
+// \d+ suelto los confundiría con el importe. El número se captura entero y se
+// interpreta después, en aNumero(): decidir separadores dentro del regex fue justo
+// lo que provocó el bug de los miles.
+const REGEX_MONTO = /(US\$|S\/\.?|\$)\s*(\d[\d.,]*)/i;
 
 export function montoDe(texto) {
   const m = REGEX_MONTO.exec(String(texto ?? ''));
