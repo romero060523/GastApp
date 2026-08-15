@@ -19,6 +19,11 @@ Se probó con pagos reales el 14 de agosto de 2026:
 | Yape recibido | ✅ (no es gasto) | — |
 | BCP yapeo a celular | ❌ | ✅ |
 | BCP pago de servicios | ❌ | ✅ |
+| **BCP consumo con tarjeta** | ❌ | ✅ `Realizaste un consumo de S/ 5.63 … en TUPAYBONOXS` |
+
+El consumo con tarjeta de débito **sí llega por correo y sin monto mínimo** (ese
+S/ 5.63 lo demuestra). El umbral de S/ 10 es solo de Yape. Con eso la cobertura es
+bastante mejor de lo que parecía: el único hueco real son los yapeos chicos.
 
 De ahí salen las dos decisiones de diseño:
 
@@ -79,11 +84,29 @@ Instalación:
 
 `reiniciarMarca()` borra la marca de "último correo procesado" para re-enviar un rango.
 
+La consulta (`CONFIG.CONSULTA`) filtra por **remitente**, no por asunto, y va
+deliberadamente ancha: `from:(yape OR interbank OR bcp)`. Remitentes confirmados:
+*YAPE Notificaciones*, *Interbank Servicio al Cliente*, *BCP Notificaciones*.
+
+No se filtra por asunto porque el asunto no distingue nada. El de Yape es
+"Por tu seguridad, te notificaremos por cada yapeo que realices" — genérico e idéntico
+en todos los pagos; el dato ("¡Acabas de yapear exitosamente!") está en el **cuerpo**.
+Y el BCP usa "Constancia de …" también para cosas que no son pagos
+("Constancia de Configuración de Tarjeta"). Los dos errores tampoco cuestan igual: un
+falso negativo pierde un gasto para siempre, un falso positivo solo queda en `error`
+sin tocar nada. **El filtro de verdad son los parsers, no la consulta.**
+
+Los correos llegan a la pestaña **Notificaciones** de Gmail, pero eso no afecta:
+`GmailApp.search` busca en todo el correo, no solo en la bandeja, así que no hace falta
+poner `category:updates`.
+
 Detalles que importan:
 
-- Se recorren **mensajes, no hilos**: Gmail agrupa por asunto y todas las constancias de
-  Plin comparten asunto, así que caen en el mismo hilo. Procesando por hilo solo entraría
-  el primer pago de la serie.
+- Se recorren **mensajes, no hilos**. Confirmado: el asunto de Yape y el de Interbank
+  ("Constancia de Pago Plin") son idénticos en cada pago, así que Gmail mete **todos**
+  los yapeos en un mismo hilo. Procesando por hilo solo entraría el primer pago de la
+  serie y nunca más. Por lo mismo un hilo puede traer cientos de mensajes, y el corte
+  por fecha es lo que evita reenviarlos.
 - La marca de avance solo sube con lo que el server confirmó recibir: si falla la red,
   ese correo se reintenta en la siguiente corrida.
 - `after:` de Gmail va en segundos y redondea hacia abajo, así que reenvía alguno ya
@@ -133,7 +156,27 @@ reales lo confirman de la peor manera posible: la constancia de Plin de Interban
 `Destino: Yape`, y el correo del BCP trae `Destino: Interbank`. Deducir el medio de ese
 campo daría mal los dos.
 
-> **Estado actual: los parsers de correo están sin escribir** (`PARSERS_CORREO` vacío).
+### Clasificación previa (`parsers/correo/clasificacion.js`)
+
+El BCP manda por el **mismo remitente** comprobantes de pago, traspasos entre cuentas
+propias, avisos de configuración y estados de cuenta. Antes de sacarle datos a un correo
+hay que decidir qué es, o un "Constancia de no adeudo" con un monto adentro entraría
+como gasto. `clasificarCorreo()` devuelve `{medio, tipo, esGasto}`, o `null` si no
+reconoce nada (queda para revisar a mano, que es mejor que adivinar).
+
+Tres cosas que los correos reales enseñaron y están fijadas en los tests:
+
+- **El asunto miente.** `Constancia de recepción de Yapeo a celular` es un yapeo
+  **enviado**: el "recepción" se refiere a la constancia, no al dinero. El cuerpo manda.
+- **Los traspasos propios se auto-etiquetan**: `Constancia de Transferencia Entre mis
+  Cuentas` y `Realizaste un retiro de tu wardadito` (sí, el BCP lo escribe así). Se
+  descartan **antes** de mirar los marcadores de gasto, porque también dicen
+  "Realizaste una transferencia".
+- **`monto de yapeo` no sirve como marcador** aunque sea una etiqueta del comprobante:
+  aparece igual en `Cambios en monto de yapeo alto`, que no es un pago. El marcador
+  bueno es `acabas de yapear`.
+
+> **Estado actual: falta la extracción de campos** (`PARSERS_CORREO` vacío).
 > Faltan los cuerpos en texto plano reales, que salen de `diagnostico()`. Hasta entonces
 > los correos quedan en `error` con su texto crudo guardado — que es exactamente el
 > material que hace falta — y se recuperan con `reprocesar`.
@@ -144,8 +187,9 @@ Validación:
 pnpm run test-parsers
 ```
 
-Compara `server/test/notificaciones/ejemplos.json` contra lo esperado y falla con exit 1.
-Los casos marcados `REAL` salen de pagos verdaderos; el resto son sintéticos. Ver
+Corre dos juegos: `ejemplos.json` (parseo completo de notificaciones) y
+`correos-clasificacion.json` (qué es cada correo). Falla con exit 1. Los casos marcados
+`REAL` salen de correos y pagos verdaderos; el resto son sintéticos. Ver
 `server/test/notificaciones/LEEME.md`.
 
 ## 7. Puesta en marcha
@@ -165,9 +209,10 @@ Los casos marcados `REAL` salen de pagos verdaderos; el resto son sintéticos. V
 
 ## 8. Cosas a vigilar
 
-- **Traspasos entre tus propias cuentas.** Un yapeo del BCP a tu cuenta de Interbank sale
-  como un pago normal (`Enviado a: Andy Jheremy Romero P.`) pero no es un gasto. Hay que
-  descartarlo por nombre del beneficiario.
+- **Traspasos entre tus propias cuentas.** Los del BCP se descartan solos porque el
+  asunto los nombra (`Transferencia Entre mis Cuentas`), pero **un yapeo a tu propia
+  cuenta no**: llega como pago normal y solo se distingue por el beneficiario
+  (`Enviado a: Andy Jheremy Romero P.`). Falta el descarte por nombre.
 - **Gasto duplicado captura ↔ correo.** Si mandas la captura de un pago que además llegó
   por correo, entran dos gastos. Aquí sí hay red: todos los correos traen número de
   operación, así que el `UNIQUE (medio, nro_operacion)` los caza — siempre que el

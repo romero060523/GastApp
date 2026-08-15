@@ -1,0 +1,98 @@
+[
+  {
+    "nombre": "REAL bcp-pago-de-servicio",
+    "noti": {
+      "titulo": "ENVIO AUTOMATICO - CONSTANCIA DE PAGO DE SERVICIO - BANCA MOVIL BCP",
+      "texto": "El sistema de correo electrónico del Banco de Crédito BCP está destinado únicamente para fines del negocio"
+    },
+    "esperado": { "medio": "bcp", "tipo": "servicio", "esGasto": true }
+  },
+  {
+    "nombre": "REAL bcp-consumo-tarjeta",
+    "noti": {
+      "titulo": "Realizaste un consumo con tu Tarjeta de Débito BCP - Servicio de Notificaciones BCP",
+      "texto": "Realizaste un consumo de S/ 5.63 con tu Tarjeta de Débito BCP en TUPAYBONOXS. Por tu seguridad, te enviamos los datos"
+    },
+    "esperado": { "medio": "bcp", "tipo": "consumo_tarjeta", "esGasto": true }
+  },
+  {
+    "nombre": "REAL bcp-yapeo (el asunto dice 'recepcion' pero es enviado)",
+    "noti": {
+      "titulo": "Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP",
+      "texto": "Realizaste un yapeo a celular de S/ 300.00 desde tu Clasica Soles. Destino Interbank. Canal Banca Móvil BCP"
+    },
+    "esperado": { "medio": "bcp", "tipo": "yapeo", "esGasto": true }
+  },
+  {
+    "nombre": "REAL bcp-traspaso-entre-cuentas-propias",
+    "noti": {
+      "titulo": "Constancia de Transferencia Entre mis Cuentas - Servicio de Notificaciones BCP",
+      "texto": "Canal, Banca Móvil BCP. Número de operación, 05276772. ¿No reconoces esta operación? Comunícate inmediatamente"
+    },
+    "esperado": { "medio": null, "tipo": "traspaso_propio", "esGasto": false }
+  },
+  {
+    "nombre": "REAL bcp-retiro-guardadito",
+    "noti": {
+      "titulo": "Realizaste un retiro de tu wardadito.",
+      "texto": "El BCP nunca te solicitará datos confidenciales por correo, tales como tu clave secreta de cajero de 4 dígitos"
+    },
+    "esperado": { "medio": null, "tipo": "traspaso_propio", "esGasto": false }
+  },
+  {
+    "nombre": "REAL bcp-ruido-configuracion-tarjeta",
+    "noti": {
+      "titulo": "Constancia de Configuración de Tarjeta en Banca Móvil BCP - Servicio de Notificaciones BCP",
+      "texto": "Canal, Banca Móvil BCP. Número de operación, 19151972. ¿No reconoces esta operación?"
+    },
+    "esperado": { "medio": null, "tipo": "ruido", "esGasto": false }
+  },
+  {
+    "nombre": "REAL bcp-ruido-no-adeudo",
+    "noti": {
+      "titulo": "Entrega de Constancia de no adeudo del BCP",
+      "texto": "El banco bajo ningún motivo brinda señales wifi con las siglas del BCP"
+    },
+    "esperado": { "medio": null, "tipo": "ruido", "esGasto": false }
+  },
+  {
+    "nombre": "REAL bcp-ruido-comprobante-electronico",
+    "noti": {
+      "titulo": "BCP - ¡Te enviamos tu nuevo comprobante electrónico! - BA04-73153005",
+      "texto": "El comprobante adjunto muestra los pagos de intereses y comisiones que realizaste este mes por el producto que tienes con BCP."
+    },
+    "esperado": { "medio": null, "tipo": "ruido", "esGasto": false }
+  },
+  {
+    "nombre": "REAL yape-ruido-cambios-monto-alto",
+    "noti": {
+      "titulo": "Cambios en monto de yapeo alto",
+      "texto": "El banco bajo ningún motivo brinda señales wifi con las siglas del BCP."
+    },
+    "esperado": { "medio": null, "tipo": "ruido", "esGasto": false }
+  },
+  {
+    "nombre": "REAL yape-yapeo-enviado",
+    "noti": {
+      "titulo": "Por tu seguridad, te notificaremos por cada yapeo que realices",
+      "texto": "¡Hola, Andy Rom*! ¡Acabas de yapear exitosamente! Monto de yapeo S/ 11.00 Nombre del Beneficiario Diego Ala* Nº de operación 29803112"
+    },
+    "esperado": { "medio": "yape", "tipo": "yapeo", "esGasto": true }
+  },
+  {
+    "nombre": "REAL plin-constancia-interbank",
+    "noti": {
+      "titulo": "Constancia de Pago Plin",
+      "texto": "Hola, ANDY, te enviamos tu Constancia de Pago Plin. Código de operación 84493812 Destinatario Diego H Alarcon V Destino Yape Monto y moneda S/ 2.00"
+    },
+    "esperado": { "medio": "plin", "tipo": "plin", "esGasto": true }
+  },
+  {
+    "nombre": "correo-desconocido-queda-para-revisar",
+    "noti": {
+      "titulo": "Algo nuevo que el BCP todavia no mandaba",
+      "texto": "Un texto que no coincide con ningun marcador conocido."
+    },
+    "esperado": null
+  }
+]
