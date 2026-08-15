@@ -1,0 +1,181 @@
+[
+  {
+    "nombre": "REAL bcp-consumo-tarjeta",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "Realizaste un consumo con tu Tarjeta de Débito BCP - Servicio de Notificaciones BCP",
+      "texto": "Hola *Andy Jheremy,*\n\nRealizaste un consumo de *S/ 7.90* con tu *Tarjeta de Débito BCP* en *TAMBO \nTDA MAR ROJO.*\n\nPor tu seguridad, te enviamos los *datos de tu operación.*\n\n*Monto*\n\nTotal del consumo *S/ 7.90* \n\n*Datos de la operación*\n\nOperación realizada *Consumo Tarjeta de Débito* \nFecha y hora *13 de agosto de 2026 - 10:42 PM* \nNúmero de Tarjeta de Débito *************4022* \nEmpresa *TAMBO TDA MAR ROJO* \nNúmero de operación *561835* \n\n*¿No reconoces esta operación?*\n"
+    },
+    "esperado": {
+      "medio": "bcp",
+      "direccion": "enviado",
+      "monto": 7.9,
+      "moneda": "PEN",
+      "destinatario": "TAMBO TDA MAR ROJO",
+      "nroOperacion": "561835",
+      "parser": "correo:bcp-consumo"
+    }
+  },
+  {
+    "nombre": "REAL bcp-consumo-tarjeta-decimales",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "Realizaste un consumo con tu Tarjeta de Débito BCP - Servicio de Notificaciones BCP",
+      "texto": "Hola *Andy Jheremy,*\n\nRealizaste un consumo de *S/ 5.63* con tu *Tarjeta de Débito BCP* en \n*TUPAYBONOXS.*\n\n*Monto*\n\nTotal del consumo *S/ 5.63* \n\n*Datos de la operación*\n\nOperación realizada *Consumo Tarjeta de Débito* \nFecha y hora *14 de agosto de 2026 - 11:30 AM* \nNúmero de Tarjeta de Débito *************4022* \nEmpresa *TUPAYBONOXS* \nNúmero de operación *631183* \n"
+    },
+    "esperado": {
+      "medio": "bcp",
+      "direccion": "enviado",
+      "monto": 5.63,
+      "destinatario": "TUPAYBONOXS",
+      "nroOperacion": "631183"
+    }
+  },
+  {
+    "nombre": "REAL bcp-pago-servicio",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "ENVIO AUTOMATICO - CONSTANCIA DE PAGO DE SERVICIO - BANCA MOVIL BCP",
+      "texto": "*Hola ANDY JHEREMY,*\n\n¡Tu operación se realizó con éxito!\n\nOperación realizada:\n*Pago de servicios*\n\nNúmero de operación:\n*04609116*\n\nFecha y hora: *Viernes, 14 Agosto 2026 - 05:46 P. M.* Empresa: *TECSUP LIMA* Servicio: *TECSUP LIMA CPE* Titular del servicio: *ROMERO POMA ANDY JHEREMY* Código de usuario: *60781212* Comisión: ** Cuenta de origen: *Cuenta de ahorros\n**** 0036\nANDY JHEREMY* Vigencia: ** Valor venta: ** IGV: ** Subtotal: ** Monto total: *S/ 120.00* Tipo de cambio: ** Monto transferido al cambio: **\n\nNº 1 Nº 2 Doc. pago: *000000000000000000000010674552* ** Vencimiento: *14/08/2026* ** Importe: *S/ 120.00* ** Cargo fijo: *S/ 0.00* ** Mora: *S/ 0.00* **\n"
+    },
+    "esperado": {
+      "medio": "bcp",
+      "direccion": "enviado",
+      "monto": 120,
+      "destinatario": "TECSUP LIMA",
+      "nroOperacion": "04609116",
+      "parser": "correo:bcp-servicio"
+    }
+  },
+  {
+    "nombre": "REAL bcp-pago-servicio-monto-de-miles-sin-coma",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "ENVIO AUTOMATICO - CONSTANCIA DE PAGO DE SERVICIO - BANCA MOVIL BCP",
+      "texto": "*Hola ANDY JHEREMY,*\n\n¡Tu operación se realizó con éxito!\n\nOperación realizada:\n*Pago de servicios*\n\nNúmero de operación:\n*03820150*\n\nFecha y hora: *Viernes, 14 Agosto 2026 - 04:04 P. M.* Empresa: *TECSUP LIMA* Servicio: *TECSUP LIMA PENSIONES PFR* Titular del servicio: *ROMERO POMA ANDY JHEREMY* Código de usuario: *60781212* Comisión: ** Cuenta de origen: *Cuenta de ahorros\n**** 9064\nANDY JHEREMY* Vigencia: ** Valor venta: ** IGV: ** Subtotal: ** Monto total: *S/ 1359.90* Tipo de cambio: ** Monto transferido al cambio: **\n\nNº 1 Nº 2 Doc. pago: *000000000000000000000010115134* ** Vencimiento: *02/07/2026* ** Importe: *S/ 1359.90* ** Cargo fijo: *S/ 0.00* ** Mora: *S/ 0.00* **\n"
+    },
+    "esperado": {
+      "medio": "bcp",
+      "direccion": "enviado",
+      "monto": 1359.9,
+      "destinatario": "TECSUP LIMA",
+      "nroOperacion": "03820150"
+    }
+  },
+  {
+    "nombre": "REAL bcp-yapeo-recibido (el asunto dice 'recepcion' y SI es recibido)",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "Constancia de recepción de Yapeo a celular BCP - Servicio de Notificaciones BCP",
+      "texto": "Hola *Andy Jheremy,* \n\nRecibiste un *yapeo de S/ 1,660.00* de Ramirez Soto Carlos Manuel. \n\nPor tu seguridad te enviamos los *datos de tu yapeo.* \n\n*Monto* \n\nMonto recibido *S/ 1,660.00* \n\n*Datos de la operación* \n\nOperación realizada *Yapeo a celular* \nFecha y hora *14 de agosto de 2026 - 04:03 PM* \nEnviado por *Ramirez Soto Carlos Manuel* \n"
+    },
+    "esperado": {
+      "medio": "bcp",
+      "direccion": "recibido",
+      "monto": 1660,
+      "destinatario": null,
+      "parser": "correo:bcp-yapeo"
+    }
+  },
+  {
+    "nombre": "REAL yape-yapeo-enviado",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "YAPE Notificaciones <notificaciones@yape.pe>",
+      "titulo": "Por tu seguridad, te notificaremos por cada yapeo que realices",
+      "texto": "*¡Hola, Andy Rom*!*\n\n*¡Acabas de yapear exitosamente!*\n\n*Monto de yapeo**\n\nS/ 11.00\n\nYapero Andy Rom* Tu número de celular XXXXXXXXX478 Fecha y Hora de la operación 14 agosto 2026 - 08:09 p. m. Celular del Beneficiario XXXXXXXXX679 Nombre del Beneficiario Carlos Mar* Nº de operación 29803112\n\n*Por tu seguridad, te notificaremos por cada\nyapeo que realices.\n\n*Juntos somos más seguros*\nEn nuestras comunicaciones nunca incluiremos links a otras páginas.\n"
+    },
+    "esperado": {
+      "medio": "yape",
+      "direccion": "enviado",
+      "monto": 11,
+      "moneda": "PEN",
+      "destinatario": "Carlos Mar*",
+      "nroOperacion": "29803112",
+      "parser": "correo:yape"
+    }
+  },
+  {
+    "nombre": "REAL plin-constancia-interbank",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "Interbank Servicio al Cliente <servicioalcliente@netinterbank.com.pe>",
+      "titulo": "Constancia de Pago Plin",
+      "texto": " Interbank | Constancia de Pago Plin \n[image: Interbank] \nHola, ANDY, te enviamos tu\nConstancia de Pago Plin \nTe enviamos el detalle de tu operación \nCódigo de operación \n84493812 \nFecha y hora \n14 Ago 2026 08:08 PM \nCuenta cargo \nCuenta Simple \nSoles \n898 3514246477 \nDestinatario \nCarlos M Ramirez S \nDestino \nYape \nMonto y moneda \nS/ 2.00 \n[image: App] \n"
+    },
+    "esperado": {
+      "medio": "plin",
+      "direccion": "enviado",
+      "monto": 2,
+      "moneda": "PEN",
+      "destinatario": "Carlos M Ramirez S",
+      "nroOperacion": "84493812",
+      "parser": "correo:plin"
+    }
+  },
+  {
+    "nombre": "REAL bcp-traspaso-entre-cuentas-propias",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "Constancia de Transferencia Entre mis Cuentas - Servicio de Notificaciones BCP",
+      "texto": "Hola *Andy Jheremy,*\n\nRealizaste una transferencia de *S/ 15.00* desde tu *Clasica.*\n\n*Montos*\n\nMonto transferido *S/ 15.00* Tipo de cambio ** *Total cobrado al tipo de cambio* **\n\n*Datos de la operación*\n\nOperación realizada *Transferencia entre mis cuentas* Fecha y hora *14 de Agosto de 2026 - 07:05 PM* Enviado a **\n**** 0036\n Desde *Clasica*\n**** 9064 Mensaje ** Canal *Banca Móvil BCP* Número de operación *05276772*\n"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "REAL bcp-retiro-wardadito",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "Realizaste un retiro de tu wardadito.",
+      "texto": "Hola *Andy,*\n\nRealizaste un retiro de *S/ 120.00* en tu wardadito *Estudios.*\n\nTe enviamos los *datos de tu operación.*\n\n*Montos*\n\nTotal retirado *S/ 120.00* \n\n*Datos de la operación*\n\nOperación realizada *Retiro* \nFecha y hora *14 de agosto de 2026 - 17:45:19* \nOrigen *Wardadito Estudios* \nDestino *AHOR. *************036* \n"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "REAL bcp-ruido-configuracion-tarjeta",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "BCP Notificaciones <notificaciones@notificacionesbcp.com.pe>",
+      "titulo": "Constancia de Configuración de Tarjeta en Banca Móvil BCP - Servicio de Notificaciones BCP",
+      "texto": "Hola *Andy Jheremy,*\n\nRealizaste una configuración para tu *Tarjeta de Débito Credimás Clásica.*\n\n*Datos de la configuración* \nFecha y hora *14 de agosto de 2026 - 08:06 PM* \nCompras por internet *Desactivado* \nCanal *Banca Móvil BCP* \nNúmero de operación * 19151972 <#>* \n"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "REAL yape-ruido-cambio-de-umbral",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "YAPE Notificaciones <notificaciones@yape.pe>",
+      "titulo": "Cambios en monto de yapeo alto",
+      "texto": "*¡Hola, Andy!*\n\n*Activaste tus notificaciones por yapeo*\n\n*Recibirás una notificación por correo cada vez que realices un yapeo desde:*\n\nS/ 10\n\nTu número de celular *** *** 478 Fecha y hora de la operación 14 ago. 2026 - 7:58 p. m.\n"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "REAL interbank-ruido-activacion-notificaciones",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "Interbank Servicio al Cliente <servicioalcliente@netinterbank.com.pe>",
+      "titulo": "Notificaciones Plin",
+      "texto": " Interbank | Confirmación de <span>Notificaciones Plin</span> \nHola ANDY, \nA continuación te enviamos el detalle de tu operación \n[image: Interbank] \nActivaste las notificaciones cuando envíes un Plineo \nAhora recibirás notificaciones cuando realices un Plineo. \n15 Ago 2026 08:03 PM \nNúmero de celular: 946 397 478 \n"
+    },
+    "esperado": null
+  },
+  {
+    "nombre": "REAL bcp-ruido-encuesta",
+    "noti": {
+      "fuente": "correo",
+      "remitente": "Encuestas BCP <experienciabcp@express.sea1.medallia.com>",
+      "titulo": "Te hemos elegido para ayudarnos a mejorar nuestra app banca móvil",
+      "texto": "Hola ANDY JHEREMY,\nConsiderando tu experiencia realizando una operación/transacción en la Banca Móvil (Aplicación del BCP), ¿qué tan probable es que recomiendes la Banca Móvil?\nComenzar encuesta: https://survey3.medallia.com/?e9d65rdh264mp2fp634fz6rk\n"
+    },
+    "esperado": null
+  }
+]

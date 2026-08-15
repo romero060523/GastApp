@@ -12,30 +12,39 @@
 import { parserYape } from './yape.js';
 import { parserPlin } from './plin.js';
 import { parserBcp } from './bcp.js';
+import { parsearCorreo, motivoDescarteCorreo } from './correo/index.js';
 
 // El orden importa: Yape es un producto del BCP y sus textos mencionan "BCP", así
 // que el parser de BCP debe ser el último en opinar o se quedaría con todo.
 const PARSERS_NOTIFICACION = [parserYape, parserPlin, parserBcp];
-
-// TODO(correo): pendiente de los cuerpos en texto plano reales. Hasta entonces los
-// correos quedan en 'error' con su texto crudo guardado, que es justamente el
-// material para escribirlos; después se recuperan con /api/ingesta/:id/reprocesar.
-const PARSERS_CORREO = [];
 
 /**
  * @param {{fuente: string, remitente: string, titulo: string|null, texto: string}} noti
  * @returns {null | {medio, direccion, monto, moneda, destinatario, nroOperacion, confianza, parser}}
  */
 export function parsearNotificacion(noti) {
-  const parsers = noti.fuente === 'notificacion' ? PARSERS_NOTIFICACION : PARSERS_CORREO;
+  // El correo no despacha por marca sino por tipo de correo: lo decide su propia
+  // clasificación, porque el BCP manda cinco cosas distintas por el mismo remitente.
+  if (noti.fuente !== 'notificacion') return parsearCorreo(noti);
 
   // El remitente, cuando lo conocemos, es la señal más fuerte: se prueba primero.
-  const porRemitente = parsers.filter((p) => p.remitentes.some((r) => noti.remitente?.includes(r)));
-  for (const parser of [...porRemitente, ...parsers]) {
+  const porRemitente = PARSERS_NOTIFICACION.filter(
+    (p) => p.remitentes.some((r) => noti.remitente?.includes(r)),
+  );
+  for (const parser of [...porRemitente, ...PARSERS_NOTIFICACION]) {
     const resultado = parser.parsear(noti);
     if (resultado) return resultado;
   }
   return null;
 }
 
-export { PARSERS_NOTIFICACION, PARSERS_CORREO };
+/**
+ * Motivo por el que un aviso reconocido no genera gasto ('traspaso_propio' |
+ * 'ruido'), o null si es que no se reconoció. Solo aplica al correo: en las
+ * notificaciones no hay nada equivalente que descartar.
+ */
+export function motivoDescarte(noti) {
+  return noti.fuente === 'notificacion' ? null : motivoDescarteCorreo(noti);
+}
+
+export { PARSERS_NOTIFICACION };

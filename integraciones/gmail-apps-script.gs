@@ -29,23 +29,27 @@ var CONFIG = {
   API_KEY: 'PEGA-AQUI-TU-INGESTA_API_KEY',
 
   // Qué correos levantar. Se filtra por REMITENTE, que es lo único estable.
+  // Dominios confirmados el 14 ago 2026 con diagnostico():
+  //   YAPE Notificaciones            <notificaciones@yape.pe>
+  //   BCP Notificaciones             <notificaciones@notificacionesbcp.com.pe>
+  //   Interbank Servicio al Cliente  <servicioalcliente@netinterbank.com.pe>
   //
-  // Remitentes confirmados el 14 ago 2026 (llegan a la pestaña "Notificaciones",
-  // pero eso da igual: GmailApp.search busca en todo el correo, no solo en la
-  // bandeja, así que las categorías no hay que mencionarlas):
-  //   "YAPE Notificaciones"  ·  "Interbank Servicio al Cliente"  ·  "BCP Notificaciones"
+  // Se usa el dominio y no el nombre visible porque `from:bcp` arrastraba también
+  // "Encuestas BCP <experienciabcp@express.sea1.medallia.com>", que es publicidad.
   //
-  // A propósito NO se filtra por asunto. El asunto de Yape es
-  // "Por tu seguridad, te notificaremos por cada yapeo que realices" — genérico,
-  // idéntico en todos, y el dato ("¡Acabas de yapear exitosamente!") está en el
-  // cuerpo. Y el BCP usa "Constancia de ..." también para cosas que no son pagos
-  // ("Constancia de Configuración de Tarjeta"), así que por asunto no se separa.
+  // A propósito NO se filtra por asunto. El de Yape es "Por tu seguridad, te
+  // notificaremos por cada yapeo que realices" — genérico, idéntico en todos, y el
+  // dato está en el cuerpo. Y el BCP usa "Constancia de ..." también para cosas que
+  // no son pagos ("Constancia de Configuración de Tarjeta").
   //
-  // La consulta va deliberadamente ANCHA porque los dos errores no cuestan igual:
-  // un falso negativo pierde un gasto para siempre, mientras que un falso positivo
-  // solo queda como 'error' en la tabla, sin tocar nada. El filtro de verdad son
-  // los parsers, no esta consulta.
-  CONSULTA: 'from:(yape OR interbank OR bcp)',
+  // Dentro de esos tres dominios la consulta sigue siendo ANCHA porque los dos
+  // errores no cuestan igual: un falso negativo pierde un gasto para siempre,
+  // mientras que un falso positivo solo queda como 'error' en la tabla sin tocar
+  // nada. El filtro de verdad son los parsers, no esta consulta.
+  CONSULTA: 'from:(yape.pe OR notificacionesbcp.com.pe OR netinterbank.com.pe)',
+
+  // Los correos llegan a la pestaña "Notificaciones" de Gmail, pero eso no hay que
+  // mencionarlo: GmailApp.search busca en todo el correo, no solo en la bandeja.
 
   // Cuántos días mirar hacia atrás la PRIMERA vez. Después arranca desde el último
   // correo procesado.
@@ -54,6 +58,13 @@ var CONFIG = {
   // Tope de HILOS por ejecución, para no pasarse del límite de 6 min de Apps
   // Script. Ojo que un hilo puede traer muchos mensajes (ver buscarMensajes).
   MAX_HILOS_POR_CORRIDA: 25,
+
+  // Solo para diagnostico(): cuántos días atrás mirar y cuánto cuerpo imprimir.
+  // El recorte es porque lo que hace falta para escribir los parsers es la
+  // estructura `etiqueta: valor` del principio; abajo solo queda el pie legal, y
+  // el registro de ejecución de Apps Script se corta si el log es enorme.
+  DIAS_DIAGNOSTICO: 7,
+  MAX_CHARS_DIAGNOSTICO: 2000,
 };
 
 var CLAVE_ULTIMO_TS = 'gastapp_ultimo_ts';
@@ -150,17 +161,28 @@ function postear(msg) {
  * que imprime aquí es exactamente el que recibirá el server.
  */
 function diagnostico() {
-  var desde = Date.now() - CONFIG.DIAS_PRIMERA_VEZ * 86400000;
+  var desde = Date.now() - CONFIG.DIAS_DIAGNOSTICO * 86400000;
   var mensajes = buscarMensajes(desde);
+
+  if (mensajes.length === 0) {
+    Logger.log('Ningún correo matcheó en los últimos ' + CONFIG.DIAS_DIAGNOSTICO + ' días.');
+    Logger.log('Sube DIAS_DIAGNOSTICO, o revisa CONSULTA: ' + CONFIG.CONSULTA);
+    return;
+  }
+
   Logger.log('=== ' + mensajes.length + ' mensaje(s) desde ' + new Date(desde) + ' ===');
 
   for (var i = 0; i < mensajes.length; i++) {
     var m = mensajes[i];
-    Logger.log('\n──────── #' + (i + 1));
+    var cuerpo = m.getPlainBody();
+    var recortado = cuerpo.length > CONFIG.MAX_CHARS_DIAGNOSTICO;
+
+    Logger.log('\n════════ #' + (i + 1) + ' ════════');
     Logger.log('De:     ' + m.getFrom());
     Logger.log('Asunto: ' + m.getSubject());
     Logger.log('Fecha:  ' + m.getDate());
-    Logger.log('--- texto plano ---\n' + m.getPlainBody());
+    Logger.log('Largo:  ' + cuerpo.length + ' chars' + (recortado ? ' (se muestran los primeros ' + CONFIG.MAX_CHARS_DIAGNOSTICO + ')' : ''));
+    Logger.log('--- texto plano ---\n' + cuerpo.slice(0, CONFIG.MAX_CHARS_DIAGNOSTICO));
   }
 }
 

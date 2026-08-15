@@ -22,8 +22,10 @@ Se probó con pagos reales el 14 de agosto de 2026:
 | **BCP consumo con tarjeta** | ❌ | ✅ `Realizaste un consumo de S/ 5.63 … en TUPAYBONOXS` |
 
 El consumo con tarjeta de débito **sí llega por correo y sin monto mínimo** (ese
-S/ 5.63 lo demuestra). El umbral de S/ 10 es solo de Yape. Con eso la cobertura es
-bastante mejor de lo que parecía: el único hueco real son los yapeos chicos.
+S/ 5.63 lo demuestra). El umbral de S/ 10 es solo de Yape, se configura en la app, y sus
+opciones son **10 / 50 / 100 / 500**: ya está en el mínimo, así que ese hueco es
+**irreducible**. Los yapeos de S/ 10 o menos se registran a mano (captura o texto al
+bot) y no hay nada que afinar ahí.
 
 De ahí salen las dos decisiones de diseño:
 
@@ -75,12 +77,22 @@ falta además un cron externo. Aquí el POST es el que lo despierta.
 Instalación:
 
 1. [script.google.com](https://script.google.com) → Nuevo proyecto → pegar el archivo.
-2. Rellenar `CONFIG`: `URL_SERVER` (el de Render, sin barra final) y `API_KEY`
+2. Ejecutar **`diagnostico()`**: en la barra de arriba hay un desplegable con las
+   funciones del archivo — se elige `diagnostico` y se pulsa **Ejecutar**. No hace falta
+   haber rellenado `CONFIG` todavía: esta función solo lee Gmail y escribe en el
+   **Registro de ejecución**, no envía nada.
+
+   La primera vez Google pide permisos y avisa que la app "no está verificada" (es
+   normal, es tu propio script): *Configuración avanzada → Ir a (nombre del proyecto)
+   → Permitir*.
+
+   El log trae el **texto plano exacto** de cada correo, que es lo que recibirá el
+   server y por tanto el material para escribir los parsers. Se controla con
+   `DIAS_DIAGNOSTICO` y `MAX_CHARS_DIAGNOSTICO`.
+3. Rellenar `CONFIG`: `URL_SERVER` (el de Render, sin barra final) y `API_KEY`
    (el mismo valor que `INGESTA_API_KEY`).
-3. Ejecutar **`diagnostico()`** una vez. Pide permisos de Gmail y escribe en el log qué
-   correos matchean y **su texto plano exacto**, sin enviar nada. Ese texto es el que
-   recibirá el server, así que es también el material para escribir los parsers.
-4. Ejecutar **`instalarDisparador()`** una vez: crea el trigger cada 10 minutos.
+4. Ejecutar **`instalarDisparador()`** igual que antes: crea el trigger cada 10 minutos.
+   Desde ahí corre solo `enviarCorreosNuevos()`, que es la única que envía.
 
 `reiniciarMarca()` borra la marca de "último correo procesado" para re-enviar un rango.
 
@@ -176,10 +188,31 @@ Tres cosas que los correos reales enseñaron y están fijadas en los tests:
   aparece igual en `Cambios en monto de yapeo alto`, que no es un pago. El marcador
   bueno es `acabas de yapear`.
 
-> **Estado actual: falta la extracción de campos** (`PARSERS_CORREO` vacío).
-> Faltan los cuerpos en texto plano reales, que salen de `diagnostico()`. Hasta entonces
-> los correos quedan en `error` con su texto crudo guardado — que es exactamente el
-> material que hace falta — y se recuperan con `reprocesar`.
+### Extracción de campos (`parsers/correo/campos.js`)
+
+Los tres bancos convierten su HTML a texto plano de forma distinta, así que hay tres
+estrategias y no una:
+
+| Banco | Estructura | Extractor |
+|---|---|---|
+| BCP | `Etiqueta *valor*` en la misma línea | `campoAsteriscos` |
+| Interbank / Plin | etiqueta y valor en **líneas separadas** | `campoLineaSiguiente` |
+| Yape | **todo en un renglón**: `Etiqueta valor Etiqueta valor…` | `campoEntreEtiquetas` |
+
+Nunca se toma "el primer S/ del correo": se pide el campo por su nombre. El comprobante
+de servicios trae cuatro montos (total, importe, cargo fijo, mora) y el de una
+transferencia trae el monto y el tipo de cambio.
+
+Dos anclajes que parecen manías y no lo son:
+
+- `campoAsteriscos` cierra en `*` seguido de espacio o fin de línea, porque los valores
+  enmascarados llevan asteriscos dentro (`*************4022*`).
+- `campoEntreEtiquetas` va anclado a la línea. La última etiqueta de Yape
+  (`Nº de operación`) no tiene ninguna otra detrás, así que sin el ancla el valor se
+  comería todo el pie legal del correo.
+
+**Resultado sobre datos de producción** (18 correos reales, agosto 2026): 10 movimientos
+reconocidos, 8 descartados a propósito, **0 sin parser**.
 
 Validación:
 
@@ -196,7 +229,9 @@ Corre dos juegos: `ejemplos.json` (parseo completo de notificaciones) y
 
 1. **Desplegar.** Sin esto no llega nada: el Apps Script POSTearía contra un 404.
 2. Instalar el Apps Script (§4) y correr `diagnostico()`.
-3. Escribir los parsers de correo con esos textos y sumarlos a `ejemplos.json`.
+3. Los correos que llegaron antes de tener parsers quedan en `error`. No hace falta
+   reenviarlos (la huella los rechazaría): se recuperan con
+   `POST /api/ingesta/:id/reprocesar`.
 4. Dejarlo en `INGESTA_MODO=sombra` unos días y revisar:
 
    ```
@@ -213,9 +248,13 @@ Corre dos juegos: `ejemplos.json` (parseo completo de notificaciones) y
   asunto los nombra (`Transferencia Entre mis Cuentas`), pero **un yapeo a tu propia
   cuenta no**: llega como pago normal y solo se distingue por el beneficiario
   (`Enviado a: Andy Jheremy Romero P.`). Falta el descarte por nombre.
-- **Gasto duplicado captura ↔ correo.** Si mandas la captura de un pago que además llegó
-  por correo, entran dos gastos. Aquí sí hay red: todos los correos traen número de
-  operación, así que el `UNIQUE (medio, nro_operacion)` los caza — siempre que el
-  comprobante escaneado haya dejado el mismo número.
+- **Gasto duplicado captura ↔ correo: resuelto y comprobado.** Todos los correos traen
+  número de operación, así que el `UNIQUE (medio, nro_operacion)` los caza. Verificado
+  con un caso real: el pago a TECSUP (op. 04609116) ya estaba registrado por foto y,
+  al llegar su correo, la notificación quedó `ignorada` apuntando a ese gasto en vez de
+  duplicarlo.
+- **No deduplicar por monto + ventana de tiempo.** Tentador, pero los datos reales lo
+  desmienten: hay tres consumos de S/ 5.63 en el mismo comercio con minutos de
+  diferencia y números de operación distintos. Son tres gastos, no uno.
 - **La notificación de Android quedó desactivada de hecho.** Si algún día se activa el
   sensor de MacroDroid en paralelo, Plin entraría por dos vías y sí duplicaría.

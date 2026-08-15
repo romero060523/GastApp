@@ -33,39 +33,23 @@ function comparar(obtenido, esperado) {
     .map(([clave, valor]) => `${clave}: esperaba ${JSON.stringify(valor)}, obtuvo ${JSON.stringify(obtenido[clave])}`);
 }
 
-const ejemplos = await leerJson('ejemplos.json');
-if (!ejemplos) {
-  console.error('No existe test/notificaciones/ejemplos.json');
-  process.exit(1);
-}
-
 let fallos = 0;
-console.log(`═══ ejemplos.json · ${ejemplos.length} caso(s) ═══\n`);
 
-for (const caso of ejemplos) {
-  const obtenido = parsearNotificacion(caso.noti);
-  const errores = comparar(obtenido, caso.esperado);
-
-  if (errores.length === 0) {
-    console.log(`✔ ${caso.nombre}`);
-    continue;
+// Los dos juegos pasan por el MISMO parsearNotificacion(): el despacho por fuente
+// es parte de lo que se está probando. En los correos, `esperado: null` cubre a la
+// vez el ruido, los traspasos propios y lo que no se reconoce — que no se registre
+// nada es lo que importa; el porqué lo explica clasificarCorreo().
+for (const archivo of ['ejemplos.json', 'correos-ejemplos.json']) {
+  const casos = await leerJson(archivo);
+  if (!casos) {
+    console.error(`No existe test/notificaciones/${archivo}`);
+    process.exit(1);
   }
-  fallos++;
-  console.log(`✘ ${caso.nombre}`);
-  console.log(`   texto: ${[caso.noti.titulo, caso.noti.texto].filter(Boolean).join(' — ')}`);
-  for (const e of errores) console.log(`   ${e}`);
-  console.log(`   obtenido: ${JSON.stringify(obtenido)}`);
-  console.log('');
-}
 
-// Clasificación de correos: qué ES cada correo antes de sacarle datos. Se prueba
-// aparte porque es el filtro que decide si un correo llega siquiera a los parsers,
-// y porque el BCP manda comprobantes, traspasos y publicidad por el mismo remitente.
-const correos = await leerJson('correos-clasificacion.json');
-if (correos) {
-  console.log(`\n═══ correos-clasificacion.json · ${correos.length} caso(s) ═══\n`);
-  for (const caso of correos) {
-    const obtenido = clasificarCorreo(caso.noti);
+  console.log(`═══ ${archivo} · ${casos.length} caso(s) ═══\n`);
+
+  for (const caso of casos) {
+    const obtenido = parsearNotificacion(caso.noti);
     const errores = comparar(obtenido, caso.esperado);
 
     if (errores.length === 0) {
@@ -77,8 +61,10 @@ if (correos) {
     console.log(`   asunto: ${caso.noti.titulo}`);
     for (const e of errores) console.log(`   ${e}`);
     console.log(`   obtenido: ${JSON.stringify(obtenido)}`);
+    console.log(`   clasificado como: ${JSON.stringify(clasificarCorreo(caso.noti))}`);
     console.log('');
   }
+  console.log('');
 }
 
 // Volcado real del celular (gitignoreado): sin `esperado`, solo se muestra qué
