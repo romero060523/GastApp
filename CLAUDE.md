@@ -297,10 +297,10 @@ en el dashboard; ledger aparte, solo dashboard; incluye método de pago por
 abono, búsqueda por contraparte y el detalle con avatar/chips/timeline según
 los mockups de Stitch "Detalle Deuda").
 
-En curso, fase 11 (ingesta automática de pagos, **desde el correo**; ver
-`docs/ingesta-correo.md`). El pipeline está en código — endpoint con API key,
-`notificaciones`, `gastos.origen`, módulo `ingesta/`, aviso del bot y el Apps
-Script de Gmail — y arranca en `INGESTA_MODO=sombra`.
+Fase 11 (ingesta automática de pagos, **desde el correo**; ver
+`docs/ingesta-correo.md`) **en producción desde el 17 ago 2026**: endpoint con API key,
+`notificaciones`, `gastos.origen`, módulo `ingesta/`, aviso del bot y el Apps Script de
+Gmail con su disparador cada 10 min, en `INGESTA_MODO=registrar`.
 
 Arrancó apuntando a las notificaciones de Android y se **replanteó con datos
 reales**: se midió que Yape no notifica los pagos enviados y el BCP tampoco, así
@@ -309,10 +309,11 @@ discusión sin datos nuevos.
 
 El Apps Script ya corre y el pipeline se validó contra **18 correos reales de
 producción**: 10 movimientos reconocidos, 8 descartados a propósito, 0 sin parser.
-Desde el **17 ago 2026 corre en `INGESTA_MODO=registrar`**, validado de punta a punta
-con un pago real: correo de Plin de las 08:00 → notificación #42 → gasto #71 (S/ 2.00,
-`origen: notificacion`, con la fecha del correo y no la del proceso) → aviso del bot
-con su teclado de categorías. Las 18 notificaciones del 14 ago siguen en `error` a
+Desde el **17 ago 2026 corre en `INGESTA_MODO=registrar`** y con el disparador del
+Apps Script instalado, o sea **sin intervención**: correo de Plin de las 12:21 →
+notificación #43 a los 5 min → gasto #72 (S/ 10.00, `origen: notificacion`, con la
+fecha del correo y no la del proceso) → aviso del bot con su teclado de categorías; y
+un "retiro de tu wardadito" de las 13:06 → `ignorada` solo, sin tocar gastos. Las 18 notificaciones del 14 ago siguen en `error` a
 propósito: son de pagos ya registrados por captura y **no conviene reprocesarlas**
 (ver la trampa del medio distinto, abajo).
 
