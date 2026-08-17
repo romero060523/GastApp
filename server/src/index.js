@@ -39,6 +39,16 @@ if (config.esProduccion) {
 app.listen(config.puerto, async () => {
   console.log(`GastApp server escuchando en http://localhost:${config.puerto}`);
 
+  // El modo de ingesta se anuncia al arrancar porque es invisible de otra forma:
+  // en 'sombra' todo funciona igual (llega el correo, se parsea bien) pero no se
+  // crea el gasto ni avisa el bot, y sin este log no hay manera de saber con qué
+  // valor quedó el proceso salvo deducirlo del estado de las notificaciones.
+  console.log(
+    config.ingestaModo === 'registrar'
+      ? 'Ingesta: modo REGISTRAR (los pagos detectados se guardan como gasto)'
+      : 'Ingesta: modo SOMBRA (solo se anota lo que se habria registrado)',
+  );
+
   if (!config.esProduccion) {
     // Solo en dev: long polling (borra el webhook si estaba registrado).
     // En producción Telegram entrega al webhook (Render duerme; polling no sirve).

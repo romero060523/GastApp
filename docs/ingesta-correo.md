@@ -144,7 +144,7 @@ Con el Bearer JWT del dashboard:
 
 ```
 GET  /api/ingesta?estado=&limit=50     # sin_parsear|sombra|ignorada|registrada|error
-GET  /api/ingesta/resumen
+GET  /api/ingesta/resumen              # {modo, items}: el modo es el del proceso vivo
 POST /api/ingesta/:id/reprocesar       # vuelve a correr los parsers sobre uno guardado
 POST /api/ingesta/:id/ignorar
 ```
@@ -241,6 +241,15 @@ Corre dos juegos: `ejemplos.json` (parseo completo de notificaciones) y
    ```
 
 5. Cuando las sombras cuadren con lo que pagaste, `INGESTA_MODO=registrar` en Render.
+
+   **Confirma que el cambio tomó efecto**, no lo des por hecho: `GET /api/ingesta/resumen`
+   devuelve el `modo` con el que está corriendo el proceso, y el server lo imprime al
+   arrancar (`Ingesta: modo REGISTRAR`). Si ahí sigue diciendo sombra, el problema está
+   en la variable —nombre mal escrito, o el deploy no llegó a levantar— y no en los
+   parsers: en sombra todo lo demás funciona igual (el correo llega y se parsea bien),
+   solo que no se crea el gasto ni avisa el bot. Las notificaciones que quedaron en
+   `sombra` **no se convierten solas** al cambiar el modo: hay que pasarles
+   `reprocesar`.
 
 ## 8. Cosas a vigilar
 
