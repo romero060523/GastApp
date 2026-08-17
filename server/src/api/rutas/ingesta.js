@@ -5,6 +5,7 @@
 // Guarda el texto crudo, responde rápido y recién después lo procesa
 // (parsers → gasto → aviso del bot).
 import { Router } from 'express';
+import { config } from '../../config.js';
 import {
   huellaNotificacion,
   insertarNotificacion,
@@ -91,8 +92,14 @@ rutasIngesta.get('/', ah(async (req, res) => {
 }));
 
 // GET /api/ingesta/resumen  →  cuántas llegaron por app y en qué estado
+//
+// Devuelve además el `modo` con el que está corriendo el proceso. Es la forma de
+// comprobar desde fuera qué valor tomó INGESTA_MODO sin entrar a los logs de
+// Render: si aquí dice 'sombra' cuando en el panel pusiste 'registrar', el
+// problema está en la variable (nombre mal escrito o deploy que no llegó a
+// levantar), no en los parsers.
 rutasIngesta.get('/resumen', ah(async (_req, res) => {
-  res.json({ items: await resumenNotificaciones() });
+  res.json({ modo: config.ingestaModo, items: await resumenNotificaciones() });
 }));
 
 // POST /api/ingesta/:id/reprocesar  (JWT del dashboard)

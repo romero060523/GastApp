@@ -27,7 +27,13 @@ obligatorias.push(provider === 'gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY'
 
 // Interruptor de la ingesta automática: 'sombra' guarda la notificación y lo que
 // HABRÍA registrado, sin tocar gastos; 'registrar' crea el gasto y avisa por bot.
-const ingestaModo = process.env.INGESTA_MODO || 'sombra';
+//
+// Se normaliza porque el valor se escribe a mano en el panel de Render y un
+// "Registrar" o un espacio de más tumbaba el arranque (exit 1 más abajo). El fallo
+// era de los peores: Render deja corriendo el proceso ANTERIOR cuando el nuevo no
+// levanta, así que el server seguía respondiendo en 'sombra' y parecía que la
+// variable no hacía nada.
+const ingestaModo = String(process.env.INGESTA_MODO ?? '').trim().toLowerCase() || 'sombra';
 if (!['sombra', 'registrar'].includes(ingestaModo)) {
   console.error(`INGESTA_MODO inválido: "${ingestaModo}" (debe ser sombra o registrar)`);
   process.exit(1);
