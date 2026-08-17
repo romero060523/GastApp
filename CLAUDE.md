@@ -187,7 +187,14 @@ Puesta en marcha y qué medir: `docs/ingesta-correo.md`.
   revierte.
 
 `INGESTA_MODO` (`sombra` | `registrar`) es el interruptor entre solo observar y
-crear el gasto de verdad. En `sombra` el aviso termina en estado `sombra` con el
+crear el gasto de verdad. En Render **no basta con cambiar la variable**: las env
+vars se inyectan al *crear* un deploy, así que un "Restart service" relanza el
+contenedor con la config del deploy viejo y el modo no cambia (comprobado el 17 ago
+2026: el server reinició a las 09:00 y siguió mandando la notificación #42 a
+`sombra`). Hace falta un deploy nuevo. Por eso el modo se anuncia al arrancar
+(`Ingesta: modo REGISTRAR`) y `GET /api/ingesta/resumen` lo devuelve: en `sombra`
+todo lo demás funciona igual —el correo llega y se parsea bien— y sin eso no hay
+forma de saber con qué valor quedó el proceso. En `sombra` el aviso termina en estado `sombra` con el
 gasto simulado en `detalle` — distinto de `ignorada`, que se descartó a propósito.
 `POST /api/ingesta/:id/reprocesar` vuelve a correr los parsers sobre uno ya
 guardado: tras corregir un regex el correo no se puede reenviar, la huella lo
@@ -199,10 +206,17 @@ esos van a `ignorada` con su motivo, o el estado dejaría de servir para detecta
 problemas reales. `motivoDescarte()` es lo que los separa, y se consulta **antes**
 del fallback LLM para no gastar cuota confirmando algo ya decidido.
 
-Dos trampas de deduplicación, ambas con evidencia real:
+Tres trampas de deduplicación, todas con evidencia real:
 - El `UNIQUE (medio, nro_operacion)` **sí** cubre el caso captura ↔ correo: todos los
   correos traen número de operación. Comprobado con el pago a TECSUP (op. 04609116),
   que ya estaba por foto y su correo quedó `ignorada` en vez de duplicarse.
+- Pero solo cuando **ambos lados coinciden en `medio`**. Un pago hecho por Yape con la
+  tarjeta BCP detrás llega dos veces con identidades distintas: la captura entra como
+  `yape` con el nro. de operación de Yape, y el correo del banco como `bcp` con el suyo
+  ("Realizaste un consumo … con tu Tarjeta de Débito BCP"). El UNIQUE no los cruza. Los
+  tres consumos de S/ 5.63 en TUPAYBONOXS del 14 ago están así: registrados como `yape`
+  por foto (gastos #58–60) y con su correo BCP a la misma hora en `notificaciones`.
+  Por eso esas notificaciones viejas **no se reprocesan**.
 - **No deduplicar por monto + ventana de tiempo**: hay tres consumos reales de
   S/ 5.63 en el mismo comercio con minutos de diferencia. Son tres gastos.
 
@@ -295,8 +309,12 @@ discusión sin datos nuevos.
 
 El Apps Script ya corre y el pipeline se validó contra **18 correos reales de
 producción**: 10 movimientos reconocidos, 8 descartados a propósito, 0 sin parser.
-Falta desplegar los parsers (los correos que llegaron antes quedaron en `error` y
-se recuperan con `reprocesar`), dejarlo en sombra unos días y pasar a `registrar`.
+Desde el **17 ago 2026 corre en `INGESTA_MODO=registrar`**, validado de punta a punta
+con un pago real: correo de Plin de las 08:00 → notificación #42 → gasto #71 (S/ 2.00,
+`origen: notificacion`, con la fecha del correo y no la del proceso) → aviso del bot
+con su teclado de categorías. Las 18 notificaciones del 14 ago siguen en `error` a
+propósito: son de pagos ya registrados por captura y **no conviene reprocesarlas**
+(ver la trampa del medio distinto, abajo).
 
 Los `test/notificaciones/*.json` marcados `REAL` salen de pagos verdaderos;
 el resto son sintéticos y hay que confirmarlos.
